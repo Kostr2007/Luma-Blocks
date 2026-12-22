@@ -1,0 +1,37 @@
+name: Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, android]
+    paths: ['android/**', '.github/workflows/android.yml', 'assets/dusk.webp']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check Android SDK
+        run: |
+          ls "$ANDROID_HOME"/{platforms,build-tools}
+          java -version
+          test -e /dev/kvm
+          node build.js
+          node --test test.js input.test.js
+      - name: Prepare offline signing tools (Debian Apache-2.0 packages)
+        run: |
+          mkdir -p "$RUNNER_TEMP/signer" && cd "$RUNNER_TEMP/signer"
+          apt-get download apksigner libapksig-java
+          for p in *.deb; do dpkg-deb -x "$p" unpacked; done
+          mkdir offline
+          cp -L unpacked/usr/share/java/{apksigner,apksig}.jar offline/
+          cp unpacked/usr/share/doc/apksigner/copyright offline/
+          java -cp 'offline/*' com.android.apksigner.ApkSignerTool version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-signer
+          path: ${{ runner.temp }}/signer/offline/
+          retention-days: 1

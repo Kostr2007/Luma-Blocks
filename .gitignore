@@ -1,1 +1,8 @@
 dist/
+android/out/
+*.jks
+*.p12
+*.keystore
+*.pem
+*.key
+*.idsig
