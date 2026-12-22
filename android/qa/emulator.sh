@@ -65,7 +65,7 @@ if [[ -n "$point" ]]; then
   adb shell input tap $point
   sleep 2
   adb shell ls /sdcard/Download/
-  adb pull /sdcard/Download/Luma-hover.wav out/shots/ || true
+  adb pull /sdcard/Download/Luma-hover.wav out/shots/
 else
   adb shell input keyevent 4
 fi
@@ -85,6 +85,16 @@ adb shell input keyevent 4
 sleep 1
 launch
 adb shell settings put system user_rotation 1
+sleep 5
 capture landscape
 adb logcat -d -b crash >out/shots/crash.log
 if grep -q "$package" out/shots/crash.log; then cat out/shots/crash.log; exit 1; fi
+python3 - <<'PY'
+import struct, wave
+with open('out/shots/landscape.png','rb') as f:
+    f.seek(16)
+    width,height=struct.unpack('>II',f.read(8))
+    assert width>height,"Emulator did not rotate"
+with wave.open('out/shots/Luma-hover.wav','rb') as audio:
+    assert audio.getnchannels()==1 and audio.getframerate()==44100 and audio.getnframes()>0
+PY

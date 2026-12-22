@@ -6,3 +6,4 @@ android/out/
 *.pem
 *.key
 *.idsig
+*.apk
