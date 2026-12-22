@@ -84,7 +84,8 @@ capture small_pause
 adb shell input keyevent 4
 sleep 1
 launch
-adb shell settings put system user_rotation 1
+adb shell wm size 1280x720
+launch
 sleep 5
 capture landscape
 adb logcat -d -b crash >out/shots/crash.log
