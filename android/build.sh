@@ -13,7 +13,7 @@ java -ea -cp "$out/tests" io.github.kostr2007.luma.Checks
 "$tools/aapt2" compile --dir res -o "$out/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml --java "$out/gen" \
     -A "$out/assets" -o "$out/app.apk" "$out/resources.zip"
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$platform" -d "$out/classes" \
+javac -encoding UTF-8 --release 8 -classpath "$platform" -d "$out/classes" \
     src/*.java "$out/gen/io/github/kostr2007/luma/R.java"
 jar cf "$out/classes.jar" -C "$out/classes" .
 "$tools/d8" --min-api 26 --lib "$platform" --output "$out/dex" "$out/classes.jar"

@@ -35,7 +35,7 @@ adb shell wm size 1080x2340
 launch
 capture portrait
 adb shell input tap 540 1750
-adb shell input tap 360 1220
+adb shell input tap 360 1160
 capture played
 adb shell input tap 416 2090
 capture lab
