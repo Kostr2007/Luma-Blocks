@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Check Android SDK
@@ -21,17 +21,26 @@ jobs:
           test -e /dev/kvm
           node build.js
           node --test test.js input.test.js
-      - name: Prepare offline signing tools (Debian Apache-2.0 packages)
-        run: |
-          mkdir -p "$RUNNER_TEMP/signer" && cd "$RUNNER_TEMP/signer"
-          apt-get download apksigner libapksig-java
-          for p in *.deb; do dpkg-deb -x "$p" unpacked; done
-          mkdir offline
-          cp -L unpacked/usr/share/java/{apksigner,apksig}.jar offline/
-          cp unpacked/usr/share/doc/apksigner/copyright offline/
-          java -cp 'offline/*' com.android.apksigner.ApkSignerTool version
-      - uses: actions/upload-artifact@v4
+      - name: Build APK and test engine and sound bank
+        run: bash android/build.sh
+      - uses: actions/upload-artifact@v6
         with:
-          name: offline-signer
-          path: ${{ runner.temp }}/signer/offline/
-          retention-days: 1
+          name: unsigned
+          path: android/out/Luma-Blocks-unsigned.apk
+      - name: Sign ephemeral emulator copy
+        run: |
+          cd android/out
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/qa.p12" -storepass android -alias qa -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Luma QA"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/qa.p12" --ks-pass pass:android --out qa.apk Luma-Blocks-unsigned.apk
+          "$tools/apksigner" verify --verbose qa.apk
+      - name: Test on Android 14
+        run: |
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          bash android/qa/emulator.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots
+          path: android/out/shots/
+          if-no-files-found: warn
