@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, android]
-    paths: ['android/**', '.github/workflows/android.yml', 'assets/dusk.webp']
+    paths: ['android/**', '.github/workflows/android.yml', 'assets/*.webp']
 permissions:
   contents: read
 jobs:

@@ -13,8 +13,6 @@ final class LumaView extends View {
     static final int WHITE=0xffffffff,SOFT=0xe6ffffff,ICE=0xffb3f6f0;
     static final int SOUND=10,STOP=11,INFO=12,WAVE=13,UNDO=14,AGAIN=15,
         TRAY=20,RESUME=30,FULL=31,EMPTY=32,RETURN=33,PREV=34,NEXT=35,PLAY=36,EXPORT=37,RESET=38,SLIDE=40;
-    static final int[] TOP={0,0xffa4f9e9,0xfface2ff,0xffffdfa1,0xffffbab6,0xffdfcaff,0xffe6f4bc};
-    static final int[] LOW={0,0xff46c4b8,0xff5d9de8,0xfff4a664,0xffe87d90,0xffa68be7,0xff94ce7a};
     final MainActivity host;
     final SharedPreferences prefs;
     final SoundBank audio;
@@ -24,7 +22,10 @@ final class LumaView extends View {
         light=Typeface.create("sans-serif-light",Typeface.NORMAL), normal=Typeface.create("sans-serif",Typeface.NORMAL);
     final Path path=new Path();
 
-    final Shader[] tiles=new Shader[7];
+    final Bitmap medals;
+    final Rect[] icons=new Rect[7];
+    final RectF target=new RectF();
+    final Paint sprite=new Paint(Paint.FILTER_BITMAP_FLAG);
     final ArrayList<Hit> hits=new ArrayList<>();
     final RectF[] sliders={new RectF(),new RectF(),new RectF(),new RectF()};
     Shader tint,contrast;
@@ -58,7 +59,11 @@ final class LumaView extends View {
         if(game.over())page=END;
         audio=new SoundBank(host,prefs);audio.update=this::invalidate;
         wall=new Backdrop(host);
-        for(int i=1;i<=6;i++)tiles[i]=new LinearGradient(0,0,.4f,1,TOP[i],LOW[i],Shader.TileMode.CLAMP);
+        try(java.io.InputStream stream=host.getAssets().open("medals.webp")){
+            medals=BitmapFactory.decodeStream(stream);
+        }catch(java.io.IOException e){throw new IllegalStateException(e);}
+        int edge=medals.getHeight();
+        for(int i=1;i<=6;i++)icons[i]=new Rect((i-1)*edge,0,i*edge,edge);
         setFocusable(true);setClickable(true);
         setContentDescription("Luma Blocks");
         opened=clock();
@@ -169,14 +174,10 @@ final class LumaView extends View {
     }
     void tile(Canvas c,int color,float x,float y,float size,float alpha,float zoom){
         if(color==0||alpha<=0||zoom<=0)return;
-        c.save();c.translate(x,y);float len=(size-Math.max(2.2f,size*.076f))*zoom;
-        c.scale(len,len);
-        brush(WHITE,0);ink.setShader(tiles[color]);ink.setAlpha((int)(alpha*229));
-        c.drawRoundRect(-.5f,-.5f,.5f,.5f,.087f,.087f,ink);
-        brush(Color.argb((int)(alpha*163),255,255,255),.8f/len);
-        c.drawRoundRect(-.5f,-.5f,.5f,.5f,.087f,.087f,ink);
-        line(c,-.4f,-.48f,.4f,-.48f,Color.argb((int)(alpha*109),255,255,255),.8f/len);
-        c.restore();
+        float r=(size-Math.max(1.05f,size*.032f))*zoom*.5f;
+        target.set(x-r,y-r,x+r,y+r);
+        sprite.setAlpha(Math.round(alpha*255));
+        c.drawBitmap(medals,icons[color],target,sprite);
     }
     void piece(Canvas c,int k,float x,float y,float size,float alpha){
         Game.Piece p=game.hand[k];if(p==null)return;

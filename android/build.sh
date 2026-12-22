@@ -7,7 +7,7 @@ platform="$sdk/platforms/android-36/android.jar"
 out=out
 rm -rf "$out"
 mkdir -p "$out"/{classes,gen,assets,dex,tests}
-cp ../assets/dusk.webp "$out/assets/"
+cp ../assets/{dusk,medals}.webp "$out/assets/"
 javac -encoding UTF-8 -d "$out/tests" src/{Game,Glass}.java qa/Checks.java
 java -ea -cp "$out/tests" io.github.kostr2007.luma.Checks
 "$tools/aapt2" compile --dir res -o "$out/resources.zip"
