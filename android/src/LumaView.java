@@ -23,7 +23,7 @@ final class LumaView extends View {
     final Typeface thin=Typeface.create("sans-serif-thin",Typeface.NORMAL),
         light=Typeface.create("sans-serif-light",Typeface.NORMAL), normal=Typeface.create("sans-serif",Typeface.NORMAL);
     final Path path=new Path();
-    final RectF temp=new RectF();
+
     final Shader[] tiles=new Shader[7];
     final ArrayList<Hit> hits=new ArrayList<>();
     final RectF[] sliders={new RectF(),new RectF(),new RectF(),new RectF()};
@@ -45,6 +45,10 @@ final class LumaView extends View {
         int action;final RectF rect=new RectF();
     }
     int hitCount;
+    float opacity=1;
+    boolean rebake;
+    static final int[] ACTIONS={INFO,WAVE,UNDO,AGAIN};
+    static final String[] LABELS={"Правила","Звуки","Отменить","Заново"};
     LumaView(MainActivity host){
         super(host);this.host=host;
         prefs=host.getSharedPreferences("luma",0);
@@ -84,6 +88,7 @@ final class LumaView extends View {
         ox=left+(aw-w*scale)/2;oy=top+(ah-h*scale)/2;
         side=wide?Math.min(390,Math.min(h-24,w-398)):348;
         bx=(w-side)/2;by=wide?(h-side)/2:h*.485f-side/2;unit=side/8;
+        rebake=true;
         contrast=new LinearGradient(0,0,Math.max(1,ox+scale*bx*1.25f),0,0x99091220,0x00091220,Shader.TileMode.CLAMP);
         tint=new LinearGradient(0,0,0,getHeight(),new int[]{0x61091020,0x23152237,0x90101b2c,0xbd081322},
             new float[]{0,.44f,.83f,1},Shader.TileMode.CLAMP);
@@ -96,7 +101,7 @@ final class LumaView extends View {
         postInvalidateOnAnimation();
     }
     void brush(int color,float stroke){
-        ink.setShader(null);ink.setColor(color);
+        ink.setShader(null);ink.setColor(color);if(opacity<1)ink.setAlpha((int)(ink.getAlpha()*opacity));
         ink.setStyle(stroke==0?Paint.Style.FILL:Paint.Style.STROKE);
         ink.setStrokeWidth(stroke);ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeJoin(Paint.Join.ROUND);
     }
@@ -192,10 +197,7 @@ final class LumaView extends View {
         glyph(c,99,x-ink.measureText(label)*.5f-7,record,.84f,SOFT);
     }
     void board(Canvas c){
-        c.save();path.rewind();temp.set(bx,by,bx+side,by+side);
-        path.addRoundRect(temp,9,9,Path.Direction.CW);c.clipPath(path);
-        c.save();c.scale(1/scale,1/scale);c.translate(-ox,-oy);wall.draw(c,true,235);c.restore();
-        rect(c,bx,by,side,side,9,0x96101e32,0);
+        wall.panel(c,bx,by,side,scale,ox,oy);
         for(int i=1;i<8;i++){
             line(c,bx+unit*i,by,bx+unit*i,by+side,0x4cffffff,.7f);
             line(c,bx,by+unit*i,bx+side,by+unit*i,0x4cffffff,.7f);
@@ -228,7 +230,6 @@ final class LumaView extends View {
             for(int offset:game.hand[chosen].cells)
                 rect(c,bx+(tx+offset%8)*unit+1,by+(ty+offset/8)*unit+1,unit-2,unit-2,4,0x64ff6471,0);
         }
-        c.restore();
         rect(c,bx,by,side,side,9,0x92ffffff,.85f);
         if(motionEnabled&&anim!=null&&anim.count>0&&ms<900){
             float fade=Math.min(ease(ms/170f),clamp((900-ms)/300f,0,1));
@@ -268,10 +269,9 @@ final class LumaView extends View {
             game.combo>1?"Комбо ×"+game.combo:"";
         if(!wide&&h>=710)text(c,label,w*.5f,h-101,14,light,SOFT);
         else if(now<until)text(c,label,wide?w/2:w*.5f,by+side*.5f,16,normal,WHITE);
-        int[] actions={INFO,WAVE,UNDO,AGAIN};
-        String[] labels={"Правила","Звуки","Отменить","Заново"};
-        for(int j=0;j<4;j++)control(c,actions[j],wide?bx*(j+.5f)/4:bx+side*(j+.5f)/4,
-            wide?h-40:h-52,wide?16:17,wide?null:labels[j]);
+
+        for(int j=0;j<4;j++)control(c,ACTIONS[j],wide?bx*(j+.5f)/4:bx+side*(j+.5f)/4,
+            wide?h-40:h-52,wide?16:17,wide?null:LABELS[j]);
         if(drag&&chosen>=0)piece(c,chosen,fx,fy,unit,ghost==null?.91f:.29f);
     }
     void row(Canvas c,int action,String title,float x,float y,float width,boolean emphasis){
@@ -351,29 +351,29 @@ final class LumaView extends View {
         super.onDraw(c);
         if(scale==0)return;
         now=clock();hitCount=0;
-        wall.position(getWidth(),getHeight(),tiltX*scale,tiltY*scale);wall.draw(c,false,255);
-        brush(WHITE,0);ink.setShader(tint);c.drawPaint(ink);ink.setShader(null);
-        if(wide){ink.setShader(contrast);c.drawPaint(ink);ink.setShader(null);}
+        if(rebake){wall.prepare(getWidth(),getHeight(),tint,wide?contrast:null);rebake=false;}
+        wall.position(getWidth(),getHeight(),tiltX*scale,tiltY*scale);
         float t=motionEnabled?ease((now-transition)/260f):1;
         float fade=motionEnabled?ease((now-opened)/320f):1;
         float fog=page==GAME?(oldPage==GAME?0:1-t):oldPage==GAME?t:1;
         if(fog<1){
+            wall.draw(c,false,255);
             c.save();c.translate(ox,oy+scale*(1-fade)*10);c.scale(scale,scale);
             main(c);c.restore();
             if(fade<1)c.drawColor(Color.argb((int)(255*(1-fade)),13,24,39));
         }
         if(fog>0){
             wall.draw(c,true,(int)(255*fog));
-            c.drawColor(Color.argb((int)(184*fog),10,23,42));
+
         }
         if(page!=GAME||fog>0){
             hitCount=0;
             int visible=page==GAME?oldPage:page;
             float alpha=page==GAME?1-t:t;
             c.save();c.translate(ox,oy+(1-alpha)*14*scale);c.scale(scale,scale);
-            if(alpha<1)c.saveLayerAlpha(0,0,w,h,(int)(255*alpha));
+            opacity=alpha;
             if(visible==LAB)lab(c);else panel(c,visible);
-            if(alpha<1)c.restore();c.restore();
+            opacity=1;c.restore();
             if(page==GAME)hitCount=0;
         }
         if(t<1||fade<1||(motionEnabled&&now-placed<900))postInvalidateOnAnimation();

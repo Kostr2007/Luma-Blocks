@@ -31,6 +31,36 @@ final class Backdrop {
             dst[x*h+y]=Color.rgb(red/n,g/n,b/n);
         }
     }
+    // Bake static tints at wallpaper resolution. Tilt only changes the destination.
+    Bitmap scene,menu,glass;
+    Shader glassTexture;
+    final Matrix map=new Matrix();
+    void prepare(int width,int height,Shader tint,Shader contrast){
+        position(width,height,0,0);
+        float zoom=Math.min(1,930f/Math.max(rect.width(),rect.height()));
+        int uw=Math.round(rect.width()*zoom),uh=Math.round(rect.height()*zoom);
+        scene=Bitmap.createBitmap(uw,uh,Bitmap.Config.ARGB_8888);
+        scene.setHasAlpha(false);
+        Canvas a=new Canvas(scene);
+        paint.setAlpha(255);
+        a.drawBitmap(photo,null,new Rect(0,0,uw,uh),paint);
+        a.scale(zoom,zoom);a.translate(-rect.left,-rect.top);
+        paint.setShader(tint);a.drawPaint(paint);
+        if(contrast!=null){paint.setShader(contrast);a.drawPaint(paint);}
+        paint.setShader(null);
+        menu=frost.copy(Bitmap.Config.ARGB_8888,true);menu.setHasAlpha(false);
+        new Canvas(menu).drawColor(0xb80a172a);
+        glass=frost.copy(Bitmap.Config.ARGB_8888,true);glass.setHasAlpha(false);
+        new Canvas(glass).drawColor(0x9c101e32);
+        glassTexture=new BitmapShader(glass,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
+    }
+    void panel(Canvas c,float x,float y,float side,float scale,float ox,float oy){
+        map.setScale(rect.width()/glass.getWidth()/scale,rect.height()/glass.getHeight()/scale);
+        map.postTranslate((rect.left-ox)/scale,(rect.top-oy)/scale);
+        glassTexture.setLocalMatrix(map);
+        paint.setAlpha(255);paint.setShader(glassTexture);
+        c.drawRoundRect(x,y,x+side,y+side,9,9,paint);paint.setShader(null);
+    }
     void position(int width,int height,float dx,float dy){
         float s=Math.max((float)width/photo.getWidth(),(float)height/photo.getHeight())*1.06f;
         float w=photo.getWidth()*s,h=photo.getHeight()*s;
@@ -38,6 +68,6 @@ final class Backdrop {
         rect.set(x,y,x+w,y+h);
     }
     void draw(Canvas canvas,boolean blur,int alpha){
-        paint.setAlpha(alpha);canvas.drawBitmap(blur?frost:photo,null,rect,paint);
+        paint.setAlpha(alpha);canvas.drawBitmap(blur?menu:scene,null,rect,paint);
     }
 }

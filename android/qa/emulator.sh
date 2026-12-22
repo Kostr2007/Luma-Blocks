@@ -69,16 +69,21 @@ if [[ -n "$point" ]]; then
 else
   adb shell input keyevent 4
 fi
-adb shell input keyevent 4
+adb shell dumpsys gfxinfo "$package" > out/shots/gfx.txt
+launch
+adb shell input tap 968 231
 sleep 1
-adb shell input tap 964 153
 capture pause
 adb shell input keyevent 4
-adb shell dumpsys gfxinfo "$package" > out/shots/gfx.txt
 adb shell wm size 720x1280
 adb shell wm density 320
 launch
 capture compact
+adb shell input tap 609 128
+capture small_pause
+adb shell input keyevent 4
+sleep 1
+launch
 adb shell settings put system user_rotation 1
 capture landscape
 adb logcat -d -b crash >out/shots/crash.log
