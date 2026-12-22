@@ -34,7 +34,7 @@ final class Backdrop {
     void position(int width,int height,float dx,float dy){
         float s=Math.max((float)width/photo.getWidth(),(float)height/photo.getHeight())*1.06f;
         float w=photo.getWidth()*s,h=photo.getHeight()*s;
-        float x=(width-w)*.455f+dx,y=(height-h)*.5f+dy;
+        float x=(width-w)*(height>width?.375f:.455f)+dx,y=(height-h)*.5f+dy;
         rect.set(x,y,x+w,y+h);
     }
     void draw(Canvas canvas,boolean blur,int alpha){

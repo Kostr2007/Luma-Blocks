@@ -37,9 +37,44 @@ capture portrait
 adb shell input tap 540 1750
 adb shell input tap 360 1160
 capture played
+adb shell input tap 662 2100
+capture undo
+adb shell input swipe 543 1755 480 1300 600
+capture dragged
 adb shell input tap 416 2090
 capture lab
+adb shell input tap 949 494
+adb shell input swipe 538 1330 686 1330 500
+capture edit
+adb shell input tap 543 2070
+sleep 3
+adb exec-out screencap -p >out/shots/picker.png
+adb shell uiautomator dump /sdcard/picker.xml
+adb pull /sdcard/picker.xml out/shots/
+# Click the system document provider's Save button, if present.
+point=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+for v in ET.parse("out/shots/picker.xml").iter("node"):
+    if v.get("text","").lower()=="save" and v.get("enabled")=="true":
+        a,b,c,d=map(int,re.findall(r'\d+',v.get("bounds")))
+        print((a+c)//2,(b+d)//2)
+        break
+PY
+)
+if [[ -n "$point" ]]; then
+  adb shell input tap $point
+  sleep 2
+  adb shell ls /sdcard/Download/
+  adb pull /sdcard/Download/Luma-hover.wav out/shots/ || true
+else
+  adb shell input keyevent 4
+fi
 adb shell input keyevent 4
+sleep 1
+adb shell input tap 964 153
+capture pause
+adb shell input keyevent 4
+adb shell dumpsys gfxinfo "$package" > out/shots/gfx.txt
 adb shell wm size 720x1280
 adb shell wm density 320
 launch

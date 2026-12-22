@@ -27,7 +27,7 @@ final class LumaView extends View {
     final Shader[] tiles=new Shader[7];
     final ArrayList<Hit> hits=new ArrayList<>();
     final RectF[] sliders={new RectF(),new RectF(),new RectF(),new RectF()};
-    Shader tint;
+    Shader tint,contrast;
     int left,top,right,bottom;
     boolean wide,motionEnabled=true;
     float scale,ox,oy,w,h,bx,by,side,unit,tiltX,tiltY;
@@ -84,6 +84,7 @@ final class LumaView extends View {
         ox=left+(aw-w*scale)/2;oy=top+(ah-h*scale)/2;
         side=wide?Math.min(390,Math.min(h-24,w-398)):348;
         bx=(w-side)/2;by=wide?(h-side)/2:h*.485f-side/2;unit=side/8;
+        contrast=new LinearGradient(0,0,Math.max(1,ox+scale*bx*1.25f),0,0x99091220,0x00091220,Shader.TileMode.CLAMP);
         tint=new LinearGradient(0,0,0,getHeight(),new int[]{0x61091020,0x23152237,0x90101b2c,0xbd081322},
             new float[]{0,.44f,.83f,1},Shader.TileMode.CLAMP);
         cancelSelection();invalidate();
@@ -183,7 +184,9 @@ final class LumaView extends View {
         float size=wide?62:clamp(by*.395f,56,84);
         String score=String.valueOf(game.score);
         size=Math.min(size,(wide?bx-18:330)/(.59f*score.length()));
+        if(wide)ink.setShadowLayer(7,0,1.5f,0x990a1828);
         text(c,score,x,y,size*(1+pulse),thin,WHITE);
+        ink.clearShadowLayer();
         String label="Рекорд  "+best;
         text(c,label,x+12,record,16,light,SOFT);
         glyph(c,99,x-ink.measureText(label)*.5f-7,record,.84f,SOFT);
@@ -332,7 +335,7 @@ final class LumaView extends View {
         float gap=wide?Math.min(67,(h-114)/4):(h-startY-122)/3;
         for(int j=0;j<4;j++){
             float y=startY+gap*j;int val=audio.params[tone][j];
-            String amount=j==1?String.format(Locale.ROOT,"%+.1f",.12*(val-50))+" пт":val+" %";
+            String amount=j==1?String.format(Locale.ROOT,"%+.1f",.12*(val-50)).replace('.',',')+" полут.":val+" %";
             brush(SOFT,0);ink.setTypeface(light);ink.setTextSize(16);ink.setTextAlign(Paint.Align.LEFT);
             c.drawText(Glass.PARAM[j],center-153,y-16,ink);ink.setTextAlign(Paint.Align.RIGHT);
             c.drawText(amount,center+153,y-16,ink);
@@ -350,6 +353,7 @@ final class LumaView extends View {
         now=clock();hitCount=0;
         wall.position(getWidth(),getHeight(),tiltX*scale,tiltY*scale);wall.draw(c,false,255);
         brush(WHITE,0);ink.setShader(tint);c.drawPaint(ink);ink.setShader(null);
+        if(wide){ink.setShader(contrast);c.drawPaint(ink);ink.setShader(null);}
         float t=motionEnabled?ease((now-transition)/260f):1;
         float fade=motionEnabled?ease((now-opened)/320f):1;
         float fog=page==GAME?(oldPage==GAME?0:1-t):oldPage==GAME?t:1;
@@ -387,6 +391,7 @@ final class LumaView extends View {
         invalidate();
     }
     boolean back(){
+        if(pressed>=SLIDE)audio.commit(tone);
         if(page==GAME){
             if(chosen>=0||drag){cancelSelection();invalidate();return true;}
             to(game.over()?END:PAUSE);return true;
@@ -395,6 +400,7 @@ final class LumaView extends View {
         to(page==PAUSE?GAME:origin);return true;
     }
     void suspend(boolean picker){
+        if(pressed>=SLIDE)audio.commit(tone);
         audio.pause();cancelSelection();
         if(!picker&&page==GAME){page=game.over()?END:PAUSE;transition=-1000;}
         save();
@@ -472,7 +478,7 @@ final class LumaView extends View {
     }
     @Override public boolean onTouchEvent(MotionEvent event){
         int a=event.getActionMasked();
-        if(a==MotionEvent.ACTION_CANCEL){cancelSelection();invalidate();return true;}
+        if(a==MotionEvent.ACTION_CANCEL){if(pressed>=SLIDE)audio.commit(tone);cancelSelection();invalidate();return true;}
         if(a==MotionEvent.ACTION_POINTER_DOWN)return true;
         if(a==MotionEvent.ACTION_POINTER_UP){
             if(event.getPointerId(event.getActionIndex())==activeId){cancelSelection();invalidate();}
