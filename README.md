@@ -2,7 +2,11 @@
 
 Тихая головоломка на поле 8 × 8. За стеклом светятся окна у воды, над полем растёт счёт. Время ничем не ограничено.
 
-**[Скачать для Android · APK](https://github.com/Kostr2007/Luma-Blocks/releases/download/v1.1.0/Luma-Blocks-1.1.0.apk)**　 · 　[Версия для браузера · HTML](https://github.com/Kostr2007/Luma-Blocks/releases/latest/download/Luma-Blocks.html)　 · 　[Релизы](https://github.com/Kostr2007/Luma-Blocks/releases)
+![Шесть новых знаков](assets/medals.webp)
+
+В версии 1.2.0 у каждого цвета свой хромированный знак. Орбита, турбина, двойная стрелка, молния, вспышка и эквалайзер помогают различать фигуры на подставке и на поле. На правила эти знаки не влияют.
+
+**[Скачать для Android · APK](https://github.com/Kostr2007/Luma-Blocks/releases/download/v1.2.0/Luma-Blocks-1.2.0.apk)**　 · 　[Версия для браузера · HTML](https://github.com/Kostr2007/Luma-Blocks/releases/latest/download/Luma-Blocks.html)　 · 　[Релизы](https://github.com/Kostr2007/Luma-Blocks/releases)
 
 <p align="center">
   <img src="screens/portrait.webp" width="31%" alt="Игра с начальной раскладкой">
