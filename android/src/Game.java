@@ -81,6 +81,12 @@ final class Game {
     void deal(){
         ArrayList<Piece> pool=new ArrayList<>();
         for(Piece p:PIECES)if(possible(p))pool.add(p);
+        int mask=run.conditions();
+        if((mask&Journey.HEAVY)!=0){
+            ArrayList<Piece> big=new ArrayList<>();
+            for(Piece p:pool)if(p.cells.length>=4)big.add(p);
+            if(!big.isEmpty())pool=big;
+        }
         int[] palette={1,2,3,4,5,6};
         for(int i=0;i<3;i++){
             int n=RANDOM.nextInt(pool.size());
@@ -89,10 +95,12 @@ final class Game {
             colors[i]=palette[k]; palette[k]=palette[5-i];
         }
         if(run.has(2))hand[0]=shape("1");
+        if((mask&Journey.CLAMP)!=0)hand[2]=null;
     }
     static class Result {
         long added,clear;
-        int count,gain;
+        int count,gain,stone=-1,energy,blocked,checkpoint,refund,blast;
+        boolean phase,tax,rescue,saved;
         boolean perfect;
     }
     Result preview(int k,int x,int y){
@@ -118,10 +126,13 @@ final class Game {
             if((r.added&(1L<<i))!=0)board[i]=colors[k];
             if((r.clear&(1L<<i))!=0)board[i]=0;
         }
-        combo=r.count==0?0:combo+1; score+=r.gain;lines+=r.count;moves++;
+        if(run.mode==0&&r.count==0&&run.charge>0){run.charge=0;r.saved=true;}
+        else combo=r.count==0?0:combo+1;
+        if(run.mode==0&&r.count>0&&combo>=2)run.charge=1;
+        score+=r.gain;lines+=r.count;moves++;
         hand[k]=null;
         if(hand[0]==null&&hand[1]==null&&hand[2]==null)deal();
-        run.advance(this,r.count);
+        run.advance(this,r);
         return r;
     }
     String encode(){
@@ -135,7 +146,7 @@ final class Game {
         if(data==null)return null;
         try {
             String[] f=data.split(",");
-            if((f.length!=12&&f.length!=20)||!f[0].matches("[0-6]{64}"))return null;
+            if((f.length!=12&&f.length!=20&&f.length!=30)||!f[0].matches("[0-7]{64}"))return null;
             Game g=new Game();
             for(int i=0;i<64;i++)g.board[i]=f[0].charAt(i)-'0';
             for(int i=0;i<3;i++){
@@ -145,7 +156,8 @@ final class Game {
             }
             g.score=Integer.parseInt(f[7]);g.lines=Integer.parseInt(f[8]);g.combo=Integer.parseInt(f[9]);
             g.moves=Integer.parseInt(f[10]);g.empty=f[11].equals("1");
-            if(f.length==20&&!g.run.read(f))return null;
+            if(f.length>=20&&!g.run.read(f))return null;
+            g.run.peak=Math.max(g.combo,g.run.peak);
             return g;
         }catch(RuntimeException malformed){return null;}
     }

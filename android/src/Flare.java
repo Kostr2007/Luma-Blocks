@@ -4,7 +4,7 @@ import android.graphics.*;
 
 /** Short vector flourishes. One animation clock per move and no particle allocations. */
 final class Flare {
-    static final int[] TINT={0,0xff65fff4,0xff78baff,0xffffbf58,0xffff648e,0xffdc9dff,0xffc7ff75};
+    static final int[] TINT={0,0xff65fff4,0xff78baff,0xffffbf58,0xffff648e,0xffdc9dff,0xffc7ff75,0xffc2cfe7};
     static final float[] PITCH={1,.89f,1,1.12f,1.19f,1.33f,1.5f};
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path shape=new Path();

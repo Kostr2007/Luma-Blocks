@@ -197,6 +197,13 @@ final class LumaView extends View {
     void tile(Canvas c,int color,float x,float y,float size,float alpha,float zoom){
         if(color==0||alpha<=0||zoom<=0)return;
         float r=(size-Math.max(1.05f,size*.032f))*zoom*.5f;
+        if(color==7){
+            rect(c,x-r,y-r,2*r,2*r,4,0xff44516e,0);
+            rect(c,x-r+1,y-r+1,2*r-2,2*r-2,4,0xffafc0dd,1);
+            for(int i=-1;i<2;i++)line(c,x+r*(-.55f+i*.21f),y+r*(.26f+i*.21f),
+                x+r*(.26f+i*.21f),y+r*(-.55f+i*.21f),0xffb5c8e1,2);
+            return;
+        }
         target.set(x-r,y-r,x+r,y+r);
         sprite.setAlpha(Math.round(alpha*255));
         c.drawBitmap(medals,icons[color],target,sprite);
@@ -217,15 +224,18 @@ final class LumaView extends View {
         ink.clearShadowLayer();
         Journey j=game.run;
         if(j.mode==0){
-            String label="Рекорд  "+best;
+            String label="Рекорд  "+best+(game.run.charge>0?"    ·    Защита серии":"");
             text(c,label,x+12,record,16,light,SOFT);
             glyph(c,99,x-ink.measureText(label)*.5f-7,record,.84f,SOFT);
         }else{
-            String info=j.mode==1?"Спринт    ·    Осталось ходов  "+j.turns:
-                "Сектор "+(j.stage+1)+"/5    ·    Цель "+j.progress+"/"+j.goal()+"    ·    Ходов "+j.turns;
+            int mark=Math.min(2,game.moves/10);
+            String sprint=game.lines+"/"+Journey.MARKS[mark]+" линий к ходу "+((mark+1)*10);
+            String info=j.mode==1?sprint+"   ·   Ходов "+j.turns:
+                "Сектор "+(j.stage+1)+"/"+(j.legacy?5:9)+"    ·    Цель "+j.progress+"/"+j.goal()+"    ·    Ходов "+j.turns;
             if(wide){
-                text(c,j.mode==1?"Спринт":"Сектор "+(j.stage+1)+"   ·   "+j.progress+"/"+j.goal(),x,record-9,16,light,WHITE);
+                text(c,j.mode==1?sprint:"Сектор "+(j.stage+1)+"   ·   "+j.progress+"/"+j.goal(),x,record-9,16,light,WHITE);
                 text(c,"Ходов  "+j.turns,x,record+13,16,normal,ICE);
+                if(j.mode==2)fitted(c,hazards(),x,record+46,bx-16,13,AMBER);
             }else text(c,info,x,record,15,normal,WHITE);
             float len=wide?bx-42:side-6,base=wide?record+31:by-5;
             float value=j.mode==1?j.turns/30f:Math.min(1,j.progress/(float)j.goal());
@@ -290,6 +300,12 @@ final class LumaView extends View {
                 if((anim.clear&bit)!=0)flare.sweep(c,before.board[i]==0?placingColor:before.board[i],px,py,unit,ms,i%8+i/8);
             }
         }
+        if(effects&&motionEnabled&&anim!=null&&anim.blast>0&&ms<530){
+            float t=ms/530f;
+            brush(Color.argb((int)(220*(1-t)),135,236,255),4-3*t);
+            float d=22*t;
+            c.drawRoundRect(bx-d,by-d,bx+side+d,by+side+d,12+d,12+d,ink);
+        }
         if(effects&&motionEnabled&&anim!=null&&anim.count>0&&ms<900){
             float fade=Math.min(ease(ms/170f),clamp((900-ms)/300f,0,1));
             String label=(anim.perfect?"Чистое поле  ":game.combo>1?"Комбо ×"+game.combo+"  ":"")+"+"+anim.gain;
@@ -330,11 +346,14 @@ final class LumaView extends View {
         }
         String label=now<until?hint:chosen>=0?"Коснитесь поля":game.moves==0?"Перетащите фигуру на поле":
             game.combo>1?"Комбо ×"+game.combo:"";
-        if(game.run.mode==2&&chosen<0&&now>=until&&h>=710&&!wide){
+        if(game.run.mode==2&&chosen<0&&now>=until&&!wide&&game.run.conditions()!=0){
+            if(h>=710)fitted(c,hazards(),w/2,h-101,340,15,AMBER);
+            else fitted(c,hazards(),w/2,by-34,290,12,AMBER);
+        }else if(game.run.mode==2&&chosen<0&&now>=until&&h>=710&&!wide){
             int n=0;
             for(int i=0;i<6;i++)if(game.run.has(i)){
                 float xx=w/2+(n++-(Integer.bitCount(game.run.powers)-1)*.5f)*26;
-                tile(c,i+1,xx,h-101,20,i==0&&game.run.rescued?.35f:1,1);
+                tile(c,i+1,xx,h-101,20,i==0&&game.run.rescues==game.run.ranks[0]?.35f:1,1);
             }
         }else if(!wide&&h>=710)text(c,label,w*.5f,h-101,14,light,SOFT);
         else if(now<until)text(c,label,wide?w/2:w*.5f,by+side*.5f,16,normal,WHITE);
@@ -353,7 +372,7 @@ final class LumaView extends View {
         text(c,title,x,y,19,light,emphasis?ICE:WHITE);
     }
     static final String[] STYLES={"Стекло","Бумага","Аврора"};
-    static final String[] DETAILS={"Без ограничения ходов","Максимум очков за 30 ходов","5 секторов с выбором усилений"};
+    static final String[] DETAILS={"Без лимита, защита серии","30 ходов, бонусы каждые 10","9 секторов, усиления и боссы"};
     static final String[] SKIN_INFO={"Матовое стекло и вечерние огни","Цветные слои и панель действий","Световые волны и звёздное небо"};
     static final int[] PREVIEW={0xfff2c99e,0xffff876d,0xffac9dff};
     void leftText(Canvas c,String label,float x,float y,float size,Typeface face,int color){
@@ -389,49 +408,135 @@ final class LumaView extends View {
             line(c,x+317,cy-11,x+322,cy-6,ICE,1.8f);line(c,x+322,cy-6,x+332,cy-17,ICE,1.8f);
         }
     }
+    static final int ROLL=62, SWITCH=63, AMBER=0xffffc69a;
+    boolean showLinks;
     void route(Canvas c,float x,float y){
-        for(int i=0;i<5;i++){
+        for(int i=0;i<9;i++){
             boolean past=i<game.run.stage;
-            float xx=x+(i-2)*56;
-            if(i<4)line(c,xx+9,y,xx+47,y,past?ICE:0x61ffffff,1);
+            float xx=x+(i-4)*36;
+            if(i<8)line(c,xx+9,y,xx+27,y,past?ICE:0x61ffffff,1);
             if(i==game.run.stage){
-                brush(0x33b3f6f0,0);c.drawCircle(xx,y,11,ink);
-                brush(ICE,1.1f);c.drawCircle(xx,y,8,ink);
+                brush(0x33b3f6f0,0);c.drawCircle(xx,y,12,ink);
+                brush(ICE,1.1f);c.drawCircle(xx,y,9,ink);
             }
-            brush(past||i==game.run.stage?ICE:0x89ffffff,0);
-            c.drawCircle(xx,y,4,ink);
+            int color=past||i==game.run.stage?ICE:0x89ffffff;
+            if(i%3==2){
+                c.save();c.rotate(45,xx,y);rect(c,xx-4,y-4,8,8,1,past?ICE:AMBER,0);c.restore();
+            }else{brush(color,0);c.drawCircle(xx,y,4,ink);}
         }
+    }
+    void fitted(Canvas c,String label,float x,float y,float max,float size,int color){
+        ink.setTextSize(size);ink.setTypeface(normal);
+        text(c,label,x,y,size*Math.min(1,max/Math.max(1,ink.measureText(label))),normal,color);
+    }
+    String hazards(){
+        Journey j=game.run;
+        int mask=j.conditions();
+        String v="";
+        for(int i=0;i<5;i++)if((mask&(1<<i))!=0){
+            String name=Journey.HAZARD[i];
+            if(i==0||i==2)name+=" "+(4-j.spent%4);
+            if(i==3)name+=" "+j.shield;
+            v+=(v.isEmpty()?"":"  ·  ")+name;
+        }
+        return v;
+    }
+    void details(Canvas c,float x,float y,boolean draft){
+        Journey j=game.run;
+        int mask=j.conditions();
+        if(mask==0){
+            text(c,draft?"Выберите усиление до конца забега":"Одна линия даёт единицу энергии",x,y,15,light,ICE);
+            text(c,"Повторный выбор повышает уровень",x,y+21,14,light,SOFT);
+            return;
+        }
+        int n=0;
+        for(int i=0;i<5;i++)if((mask&(1<<i))!=0){
+            String rule=Journey.RULE[i];
+            if(!draft&&i==3)rule=j.shield==0?"Пробит":"Осталось поглотить "+j.shield+" ед.";
+            fitted(c,Journey.HAZARD[i]+"   ·   "+rule,x,y+21*n++,341,14,AMBER);
+        }
+        if(j.stage==8&&mask==24)fitted(c,"С 13 энергии   ·   Обломки, Тиски и Жар",x,y+21*n,341,14,AMBER);
+    }
+    void upgrade(Canvas c,int i,float x,float y,float gap){
+        Journey j=game.run;
+        int rank=j.ranks[i]+1;
+        String link=j.unlock(i);
+        float left=x-171;
+        hit(PERK+i,x,y,342,gap);
+        if(pressed==PERK+i||hover==PERK+i)rect(c,left,y-gap/2,342,gap,2,0x21ffffff,0);
+        line(c,left,y-gap/2,x+171,y-gap/2,0x56ffffff,.7f);
+        tile(c,i+1,left+27,y,42,opacity,1);
+        leftText(c,Journey.TITLE[i],left+61,y-20,19,normal,WHITE);
+        String mark=rank==1?"I":Journey.LEVEL[rank-1]+"  →  "+Journey.LEVEL[rank];
+        text(c,mark,x+136,y-20,15,normal,Flare.TINT[i+1]);
+        leftText(c,j.info(i,rank),left+61,y+2,13.4f,light,WHITE);
+        String tag=!link.isEmpty()?"Связка  ·  "+link:rank==3?"Максимальный уровень":rank>1?"Усилить эффект":"Новое усиление";
+        leftText(c,tag,left+61,y+22,12.7f,normal,link.isEmpty()?0xaaffffff:ICE);
+    }
+    void draft(Canvas c){
+        Journey j=game.run;
+        float mid=h/2,x=wide?w*.25f:w/2,xx=wide?w*.75f:w/2;
+        float start=mid-(wide?117:254),gap=wide?89:92;
+        route(c,x,start);
+        String title=Journey.MAP[j.stage];
+        text(c,title,x,start+42,33,light,WHITE);
+        String stage=(j.stage%3==2?"БОСС  ":"СЕКТОР  ")+(j.stage+1)+"/9";
+        text(c,stage+"    ·    Цель "+j.goal()+"    ·    Ходов "+j.limit(),x,start+78,14,normal,ICE);
+        details(c,x,start+109,true);
+        float y=wide?mid-gap:mid+55-gap;
+        int n=0;
+        for(int i=0;i<6;i++)if((j.offers&(1<<i))!=0)upgrade(c,i,xx,y+gap*n++,gap);
+        String label=j.bonus?"Награда за босса  ·  Выберите первое из двух":
+            j.rerolled?"Набор обновлён":"Можно обновить набор один раз за сектор";
+        fitted(c,label,x,start+(wide?183:163),340,14,j.bonus?ICE:SOFT);
+        float bottom=wide?mid+128:mid+235;
+        row(c,MODES,"Режимы",x-85,bottom,162,false);
+        if(!j.rerolled)row(c,ROLL,"Обновить",x+85,bottom,162,true);
+        else text(c,"Использовано",x+85,bottom,15,light,0x99ffffff);
     }
     void inventory(Canvas c){
-        float x=w/2,step=Math.min(67,(h-149)/5);
         Journey j=game.run;
-        float start=h/2-(Integer.bitCount(j.powers)-1)*step/2+(h<460?12:24);
-        text(c,Journey.MAP[j.stage]+"   ·   "+(j.stage+1)+"/5",x,start-step/2-67,27,light,WHITE);
-        route(c,x,start-step/2-26);
+        float x=wide?w*.25f:w/2,xx=wide?w*.75f:x,mid=h/2;
+        float y=mid-(wide?127:278);
+        text(c,Journey.MAP[j.stage]+"   ·   "+(j.stage+1)+"/"+(j.legacy?5:9),x,y,27,light,WHITE);
+        route(c,x,y+37);details(c,x,y+72,false);
         int n=0;
-        for(int i=0;i<6;i++)if(j.has(i)){
-            String info=i==0&&j.rescued?"Уже сработала в этом секторе":Journey.INFO[i];
-            option(c,0,i+1,Journey.TITLE[i],info,start+n++*step,step,false);
+        float step=wide?54:58;
+        float start=wide?mid-2.5f*step:mid-105;
+        for(int i=0;i<6;i++){
+            if(!showLinks&&!j.has(i))continue;
+            float cy=start+n++*step;
+            line(c,xx-171,cy-step/2,xx+171,cy-step/2,0x54ffffff,.65f);
+            if(showLinks){
+                int a=Journey.PAIRS[i][0],b=Journey.PAIRS[i][1];
+                tile(c,a+1,xx-153,cy,26,opacity*(j.has(a)?1:.28f),1);
+                tile(c,b+1,xx-125,cy,26,opacity*(j.has(b)?1:.28f),1);
+                leftText(c,Journey.LINKS[i]+(j.active(i)?"   ·   Активна":""),xx-99,cy-10,16,normal,j.active(i)?ICE:SOFT);
+                leftText(c,Journey.LINK_INFO[i],xx-99,cy+11,13,light,WHITE);
+            }else{
+                tile(c,i+1,xx-143,cy,34,opacity,1);
+                String title=Journey.TITLE[i]+"  "+Journey.LEVEL[j.ranks[i]];
+                if(i==0)title+="   ·   Осталось "+(j.ranks[0]-j.rescues);
+                if(i==5)title+="   ·   Заряд "+j.charge+"/"+(5-j.ranks[5]);
+                leftText(c,title,xx-110,cy-10,17,normal,Flare.TINT[i+1]);
+                leftText(c,j.info(i,j.ranks[i]),xx-110,cy+12,13,light,WHITE);
+            }
         }
-        row(c,RETURN,"Продолжить",x,start+(n-.5f)*step+27,344,true);
+        float bottom=wide?mid+104:mid+248;
+        if(!wide)fitted(c,"От 4 энергии за очистку взрыв убирает до 3 соседних блоков",x,bottom-45,342,13,SOFT);
+        else fitted(c,"4 энергии за очистку вызывают взрыв",x,mid+39,341,14,SOFT);
+        row(c,SWITCH,showLinks?"Усиления":"Связки",x-85,bottom,160,true);
+        row(c,RETURN,"К игре",x+85,bottom,160,false);
     }
-
     void library(Canvas c,int id){
-        boolean draft=id==DRAFT,styles=id==STYLES_PAGE;
+        boolean styles=id==STYLES_PAGE;
         Journey j=game.run;
         float x=w/2,mid=h/2-(styles?21:0),step=Math.min(90,(h-176)/3);
         float start=mid+9-step;
-        String title=styles?"Оформление":draft?"Сектор "+(j.stage+1)+"   ·   "+Journey.MAP[j.stage]:"Режимы игры";
+        String title=styles?"Оформление":"Режимы игры";
         text(c,title,x,start-step/2-64,skin==1?27:32,skin==1?normal:light,WHITE);
-        String sub=styles?"Интерфейсы 2014 — 2016":draft?"Цель "+j.goal()+"   ·   Ходов "+(12+j.stage*3+(j.has(1)?4:0))+"   ·   Выберите усиление":"У каждого режима своя партия";
-        text(c,sub,x,start-step/2-24,15,light,SOFT);
-        if(draft){
-            if(h>=500)route(c,x,start-step/2-121);
-            int n=0;
-            for(int i=0;i<6;i++)if((j.offers&(1<<i))!=0)
-                option(c,PERK+i,i+1,Journey.TITLE[i],Journey.INFO[i],start+step*n++,step,false);
-            if(n<3)text(c,"Усиления остаются до конца забега",x,start+step*2,15,light,ICE);
-        }else for(int i=0;i<3;i++){
+        text(c,styles?"Интерфейсы 2014 — 2016":"У каждого режима своя партия",x,start-step/2-24,15,light,SOFT);
+        for(int i=0;i<3;i++){
             if(styles)option(c,SKIN+i,0,(2014+i)+"    "+STYLES[i],SKIN_INFO[i],start+i*step,step,skin==i);
             else{
                 String slot=key("game",i);
@@ -450,20 +555,23 @@ final class LumaView extends View {
             brush(WHITE,0);c.drawCircle(x+(effects?141:119),last+22,10,ink);
             last+=44;
         }
-        row(c,draft?MODES:RETURN,draft?"Сменить режим":"Готово",x,last+27,344,true);
+        row(c,RETURN,"Готово",x,last+27,344,true);
     }
 
     void panel(Canvas c,int id){
         if(id==PACK){inventory(c);return;}
-        if(id==DRAFT||id==MODES_PAGE||id==STYLES_PAGE){library(c,id);return;}
+        if(id==DRAFT){draft(c);return;}
+        if(id==MODES_PAGE||id==STYLES_PAGE){library(c,id);return;}
         Journey j=game.run;
 
         float x=w/2,y=h*.5f;
-        String head=id==PAUSE?"Пауза":id==END?(j.won()?"Полюс достигнут":j.mode==1&&j.turns==0?"Финиш":j.mode==2?"Забег окончен":"Ходов нет"):id==HELP?"Как играть":"Новая игра";
+        String head=id==PAUSE?"Пауза":id==END?(j.won()?"Маршрут пройден":j.mode==1&&j.turns==0?"Финиш":j.mode==2?"Забег окончен":"Ходов нет"):id==HELP?"Как играть":"Новая игра";
         if(id==HELP){
             text(c,head,x,y-143,34,light,WHITE);
             String[] lines={"Перенесите фигуру пальцем или","выберите её и коснитесь поля.","Заполните строку или столбец,","чтобы убрать линию. За несколько","линий и серии начисляется бонус.","Три хода открывают новый набор.","Игра заканчивается, если ни одна","из фигур не помещается на поле."};
-            if(j.mode==2)lines=new String[]{"Заполните строку или столбец.","Каждая линия даёт 1 к цели.","Пройдите 5 секторов за отведённые","ходы. Отмены хода нет.","Усиления действуют до конца забега.","Орбита обновит набор при тупике.","Значки под полем показывают","выбранные усиления."};
+            if(j.mode==0){lines[6]="Комбо ×2 защищает серию на один";lines[7]="ход без линии. Не оставляйте дыр!";}
+            if(j.mode==1)lines=new String[]{"У вас 30 ходов. Собирайте линии.","За 3 линии к ходу 10 получите +50,","за 7 к ходу 20 ещё +100, за 12","к ходу 30 ещё +150 очков.","Линии считаются с начала партии.","Заполняйте строки и столбцы.","Ходы закончатся раньше, если","фигуры не помещаются на поле."};
+            if(j.mode==2)lines=new String[]{"Линия даёт 1 единицу энергии.","Достигните цели за отведённые ходы.","Каждый третий сектор охраняет босс.","Одно усиление можно взять трижды.","Пары усилений дают новые эффекты.","Звезда открывает список связок.","Серые обломки уходят с линией.","В забеге нет отмены хода."};
             for(int i=0;i<lines.length;i++)text(c,lines[i],x,y-94+24*i+(i>=2?8:0)+(i>=5?8:0),16,light,WHITE);
             row(c,RETURN,"Понятно",x,y+141,310,true);return;
         }
@@ -487,13 +595,7 @@ final class LumaView extends View {
             text(c,result,x,y-115,14,light,ICE);
             text(c,"Рекорд   "+best,x,y-67,14,normal,ICE);
         }
-        if(!end&&j.mode==2){
-            int n=0;
-            for(int i=0;i<6;i++)if(j.has(i)){
-                int k=n++;
-                text(c,Journey.TITLE[i],x+(k-(Integer.bitCount(j.powers)-1)*.5f)*70,y-66,12,light,Flare.TINT[i+1]);
-            }
-        }
+        if(!end)text(c,j.mode==2?"Сектор "+(j.stage+1)+"   ·   "+Journey.MAP[j.stage]:"Лучшая серия   ×"+j.peak,x,y-67,14,normal,ICE);
         row(c,end?FULL:RESUME,end?"Сыграть ещё":"Продолжить",x,y-28,292,true);
         if(end){
             if(previous!=null)row(c,UNDO,"Отменить ход",x,y+26,292,false);
@@ -631,10 +733,19 @@ final class LumaView extends View {
         placingColor=game.colors[chosen];anim=game.move(chosen,tx,ty);
         placed=clock();cancelSelection();
         best=Math.max(game.score,best);save();
-        if(!before.run.rescued&&game.run.rescued)message("Орбита  ·  Новый набор");
-        if(anim.count==0)audio.place(placingColor);else audio.play(game.combo>1||anim.count>1?Glass.COMBO:Glass.CLEAR);
+        if(anim.phase)message("Ядро  ·  Вторая фаза");
+        else if(anim.rescue)message("Орбита  ·  Новый набор");
+        else if(anim.tax)message("Жар  ·  Потрачено 2 хода");
+        else if(anim.saved)message("Серия сохранена");
+        else if(anim.checkpoint>0)message("Рубеж  ·  +"+anim.checkpoint+" очков");
+        else if(anim.energy>0||anim.blocked>0){
+            String note=anim.blast>0?"Взрыв  ·  ":"";
+            message(note+"+"+anim.energy+" энергии"+(anim.refund>0?"   ·   Ходы +"+anim.refund:"")+
+                (anim.blocked>0?"   ·   Щит −"+anim.blocked:""));
+        }
+        if(anim.count==0)audio.place(placingColor);else audio.play(game.combo>1||anim.count>1||anim.blast>0?Glass.COMBO:Glass.CLEAR);
         if(anim.perfect)postDelayed(()->{if(page==GAME&&anim!=null&&anim.perfect)audio.play(Glass.NOTICE);},350);
-        if(destination()!=GAME)postDelayed(finishGame,730);
+        if(destination()!=GAME)postDelayed(finishGame,game.run.mode==2?1050:730);
     }
     void hear(){
         audio.preview(tone);playAt=clock();invalidate();
@@ -650,7 +761,9 @@ final class LumaView extends View {
             game.run.choose(game,action-PERK);anim=null;save();to(destination());audio.play(Glass.CONFIRM);return;
         }
         switch(action){
-            case ITEMS:to(PACK);break;
+            case ITEMS:showLinks=false;to(PACK);break;
+            case SWITCH:showLinks=!showLinks;audio.play(Glass.TOUCH);break;
+            case ROLL:game.run.reroll();save();audio.play(Glass.SLIDER);break;
             case MODES:to(MODES_PAGE);break;
             case STYLE:to(STYLES_PAGE);break;
             case TOGGLE:effects=!effects;save();audio.play(Glass.TOUCH);break;

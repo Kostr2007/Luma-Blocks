@@ -88,10 +88,14 @@ tap 178 2090
 capture modes
 tap 540 1430
 capture draft
-tap 540 925
+tap 770 1790
+capture reroll
+tap 540 1040
 capture run
 tap 660 2090
 capture pack
+tap 300 1830
+capture links
 adb shell input keyevent 4
 sleep 1
 tap 178 2090

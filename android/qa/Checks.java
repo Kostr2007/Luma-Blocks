@@ -16,34 +16,62 @@ public final class Checks {
         sprint.run.turns=1;
         sprint.hand[0]=Game.shape("1");
         assert sprint.move(0,0,0)!=null && sprint.over() && sprint.move(1,1,1)==null;
+        // A 1.3 save keeps its active goal, even for an already completed route.
+        Game old=Game.read(String.join(",",Arrays.copyOf(g.encode().split(","),12))+",2,4,0,6,6,31,0,0");
+        assert old.run.won()&&old.run.legacy&&old.over()&&Game.read(old.encode()).run.won();
         for(int run=0;run<100;run++){
             Game trip=new Game(2,false);
-            for(int stage=0;stage<5;stage++){
+            int picks=0;
+            for(int stage=0;stage<9;stage++){
                 Journey j=trip.run;
                 assert stage==j.stage && j.offers!=0 && !trip.over() && trip.move(1,2,4)==null;
-                assert trip.encode().equals(Game.read(trip.encode()).encode());
-                int offer=Integer.numberOfTrailingZeros(j.offers);
-                j.choose(trip,offer);
-                assert j.has(offer) && !trip.over() && j.turns==12+stage*3+(j.has(1)?4:0);
+                j.reroll();int same=j.offers;j.reroll();assert same==j.offers;
+                while(j.offers!=0){
+                    assert trip.encode().equals(Game.read(trip.encode()).encode());
+                    int offer=Integer.numberOfTrailingZeros(j.offers);
+                    int rank=j.ranks[offer];
+                    j.choose(trip,offer);picks++;
+                    assert j.ranks[offer]==rank+1&&j.ranks[offer]<=3;
+                }
+                assert !trip.over() && j.turns==j.limit();
                 if(j.has(2))assert trip.hand[0].cells.length==1;
-                j.turns=1;
+                j.turns=1;j.shield=0;
                 j.progress=j.goal()-1;
-                Arrays.fill(trip.board,0);
-                Arrays.fill(trip.board,0,7,1);
+                Arrays.fill(trip.board,0);Arrays.fill(trip.board,0,7,1);
                 trip.hand[0]=Game.shape("1");
                 assert trip.move(0,7,0).count==1;
-                assert trip.over()==(stage==4);
+                assert trip.over()==(stage==8);
             }
-            assert trip.run.won()&&Game.read(trip.encode()).run.won();
+            assert picks==11&&trip.run.won()&&Game.read(trip.encode()).run.won();
         }
+        Game chain=new Game(2,false);
+        Journey j=chain.run;
+        j.offers=0;j.stage=8;j.turns=10;j.powers=62;j.ranks=new int[]{0,1,1,2,1,2};
+        chain.hand[0]=Game.shape("1");Arrays.fill(chain.board,0,7,1);
+        Game.Result burst=chain.move(0,7,0);
+        // Line + flash + spark + discharge = 5, plus 2 Reactor, no infinite feedback.
+        assert burst.refund==2&&burst.energy==7&&j.charge==0&&burst.blast>0;
+        j.progress=12;j.shield=0;
+        Arrays.fill(chain.board,0,7,1);chain.hand[0]=Game.shape("1");
+        assert chain.move(0,7,0).phase&&j.conditions()==7;
+        j.spent=3;chain.hand[0]=Game.shape("1");
+        Game.Result stone=chain.move(0,0,0);
+        assert stone.tax&&stone.stone>=0&&chain.board[stone.stone]==7&&Game.read(chain.encode())!=null;
+        chain.deal();assert chain.hand[2]==null;
         Game rescue=new Game(2,false);
-        rescue.run.offers=0;rescue.run.powers=1;rescue.run.turns=3;
+        rescue.run.offers=0;rescue.run.powers=1;rescue.run.ranks[0]=2;rescue.run.turns=4;
         for(int i=0;i<64;i++)rescue.board[i]=(i+i/8)%2;
-        Arrays.fill(rescue.hand,Game.shape("111"));
-        rescue.run.advance(rescue,0);
-        assert rescue.run.rescued&&!rescue.stuck();
-        rescue.run.powers=56;rescue.run.advance(rescue,2);
-        assert rescue.run.progress==5&&rescue.run.turns==2;
+        for(int n=1;n<=3;n++){
+            Arrays.fill(rescue.hand,Game.shape("111"));
+            rescue.run.advance(rescue,new Game.Result());
+            assert rescue.run.rescues==Math.min(n,2)&&rescue.stuck()==(n>2);
+        }
+        Game guard=new Game(true);guard.combo=2;guard.run.charge=1;
+        guard.hand[0]=guard.hand[1]=Game.shape("1");
+        guard.move(0,0,0);assert guard.combo==2&&guard.run.charge==0;
+        guard.move(1,1,1);assert guard.combo==0;
+        Game mark=new Game(1,false);mark.moves=9;mark.lines=2;
+        assert mark.move(1,2,4).checkpoint==50&&mark.score==63;
         assert g.encode().equals(Game.read(g.encode()).encode());
         Arrays.fill(g.board,0);
         for(int i=0;i<7;i++){g.board[i*8+7]=2;g.board[56+i]=1;}
@@ -52,8 +80,8 @@ public final class Checks {
         assert cross.count==2&&Long.bitCount(cross.clear)==15&&cross.perfect&&cross.gain==181;
         Game.RANDOM.setSeed(20261222);
         int total=0;
-        for(int j=0;j<200;j++){
-            g=new Game(j%2==0);
+        for(int round=0;round<200;round++){
+            g=new Game(round%2==0);
             for(int t=0;t<200&&!g.over();t++){
                 ArrayList<Integer> choices=new ArrayList<>();
                 for(int k=0;k<3;k++)for(int i=0;i<64;i++)
