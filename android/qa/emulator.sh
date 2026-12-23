@@ -36,6 +36,7 @@ launch
 capture portrait
 adb shell input tap 540 1750
 adb shell input tap 360 1160
+adb exec-out screencap -p > out/shots/effects.png
 capture played
 adb shell input tap 662 2100
 capture undo
@@ -71,11 +72,7 @@ else
 fi
 adb shell dumpsys gfxinfo "$package" > out/shots/gfx.txt
 launch
-adb shell input tap 968 231
-sleep 1
-capture pause
-adb shell input keyevent 4
-sleep 1
+sleep 3
 tap() {
     adb shell input tap "$1" "$2"
     sleep 1
@@ -93,12 +90,18 @@ tap 540 1430
 capture draft
 tap 540 925
 capture run
+tap 660 2090
+capture pack
+adb shell input keyevent 4
+sleep 1
 tap 178 2090
 tap 540 1170
 capture sprint
 tap 178 2090
 tap 540 910
 capture restored
+tap 968 231
+capture pause
 adb shell input keyevent 4
 adb shell wm size 720x1280
 adb shell wm density 320

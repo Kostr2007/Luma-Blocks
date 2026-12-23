@@ -18,8 +18,8 @@ final class LumaView extends View {
     final SoundBank audio;
     Backdrop wall;
     final Flare flare=new Flare();
-    static final int MODES_PAGE=6,STYLES_PAGE=7,DRAFT=8;
-    static final int MODES=16,STYLE=17,TOGGLE=18,MODE=50,SKIN=53,PERK=56;
+    static final int MODES_PAGE=6,STYLES_PAGE=7,DRAFT=8,PACK=9;
+    static final int MODES=16,STYLE=17,TOGGLE=18,ITEMS=19,MODE=50,SKIN=53,PERK=56;
     int skin;
     boolean effects;
     static String key(String name,int mode){return mode==0?name:name+mode;}
@@ -144,6 +144,9 @@ final class LumaView extends View {
     void glyph(Canvas c,int action,float x,float y,float s,int color){
         c.save();c.translate(x,y);c.scale(s,s);brush(color,1.35f);path.rewind();
         switch(action){
+            case ITEMS:
+                path.moveTo(0,-10);path.lineTo(3,-3);path.lineTo(10,0);path.lineTo(3,3);
+                path.lineTo(0,10);path.lineTo(-3,3);path.lineTo(-10,0);path.lineTo(-3,-3);path.close();break;
             case MODES:
                 for(int i=-1;i<=1;i++)c.drawOval(-10,i*5-4,10,i*5+4,ink);break;
             case STYLE:
@@ -298,7 +301,7 @@ final class LumaView extends View {
     void main(Canvas c){
         float low=by+side,cy=low+(h-low-(h<710?74:112))*.5f;
         if(skin==1){
-            rect(c,-ox/scale,-oy/scale,getWidth()/scale,oy/scale+(wide?62:65),0,0xff006572,0);
+            rect(c,-ox/scale,-oy/scale,wide?bx+ox/scale:getWidth()/scale,oy/scale+(wide?62:65),0,0xff006572,0);
             rect(c,-ox/scale,h-79,wide?bx+ox/scale:getWidth()/scale,79+oy/scale,0,0xe8173042,0);
         }
         if(wide){
@@ -336,8 +339,11 @@ final class LumaView extends View {
         }else if(!wide&&h>=710)text(c,label,w*.5f,h-101,14,light,SOFT);
         else if(now<until)text(c,label,wide?w/2:w*.5f,by+side*.5f,16,normal,WHITE);
 
-        for(int j=0;j<4;j++)control(c,ACTIONS[j],wide?bx*(j+.5f)/4:bx+side*(j+.5f)/4,
-            wide?h-40:h-52,wide?16:17,wide?null:LABELS[j]);
+        for(int j=0;j<4;j++){
+            boolean bag=j==2&&game.run.mode==2;
+            control(c,bag?ITEMS:ACTIONS[j],wide?bx*(j+.5f)/4:bx+side*(j+.5f)/4,
+                wide?h-40:h-52,wide?16:17,wide?null:bag?"Усиления":LABELS[j]);
+        }
         if(drag&&chosen>=0)piece(c,chosen,fx,fy,unit,ghost==null?.91f:.29f);
     }
     void row(Canvas c,int action,String title,float x,float y,float width,boolean emphasis){
@@ -356,7 +362,7 @@ final class LumaView extends View {
     }
     void option(Canvas c,int action,int icon,String title,String subtitle,float cy,float ht,boolean selected){
         float x=w/2-172;
-        hit(action,w/2,cy,344,ht);
+        if(action>0)hit(action,w/2,cy,344,ht);
         if(pressed==action||hover==action||selected)
             rect(c,x,cy-ht/2,344,ht,skin==1?2:0,selected?0x26ffffff:0x18ffffff,0);
         line(c,x,cy-ht/2,x+344,cy-ht/2,0x52ffffff,.7f);
@@ -383,6 +389,33 @@ final class LumaView extends View {
             line(c,x+317,cy-11,x+322,cy-6,ICE,1.8f);line(c,x+322,cy-6,x+332,cy-17,ICE,1.8f);
         }
     }
+    void route(Canvas c,float x,float y){
+        for(int i=0;i<5;i++){
+            boolean past=i<game.run.stage;
+            float xx=x+(i-2)*56;
+            if(i<4)line(c,xx+9,y,xx+47,y,past?ICE:0x61ffffff,1);
+            if(i==game.run.stage){
+                brush(0x33b3f6f0,0);c.drawCircle(xx,y,11,ink);
+                brush(ICE,1.1f);c.drawCircle(xx,y,8,ink);
+            }
+            brush(past||i==game.run.stage?ICE:0x89ffffff,0);
+            c.drawCircle(xx,y,4,ink);
+        }
+    }
+    void inventory(Canvas c){
+        float x=w/2,step=Math.min(67,(h-149)/5);
+        Journey j=game.run;
+        float start=h/2-(Integer.bitCount(j.powers)-1)*step/2+(h<460?12:24);
+        text(c,Journey.MAP[j.stage]+"   ·   "+(j.stage+1)+"/5",x,start-step/2-67,27,light,WHITE);
+        route(c,x,start-step/2-26);
+        int n=0;
+        for(int i=0;i<6;i++)if(j.has(i)){
+            String info=i==0&&j.rescued?"Уже сработала в этом секторе":Journey.INFO[i];
+            option(c,0,i+1,Journey.TITLE[i],info,start+n++*step,step,false);
+        }
+        row(c,RETURN,"Продолжить",x,start+(n-.5f)*step+27,344,true);
+    }
+
     void library(Canvas c,int id){
         boolean draft=id==DRAFT,styles=id==STYLES_PAGE;
         Journey j=game.run;
@@ -393,6 +426,7 @@ final class LumaView extends View {
         String sub=styles?"Интерфейсы 2014 — 2016":draft?"Цель "+j.goal()+"   ·   Ходов "+(12+j.stage*3+(j.has(1)?4:0))+"   ·   Выберите усиление":"У каждого режима своя партия";
         text(c,sub,x,start-step/2-24,15,light,SOFT);
         if(draft){
+            if(h>=500)route(c,x,start-step/2-121);
             int n=0;
             for(int i=0;i<6;i++)if((j.offers&(1<<i))!=0)
                 option(c,PERK+i,i+1,Journey.TITLE[i],Journey.INFO[i],start+step*n++,step,false);
@@ -420,6 +454,7 @@ final class LumaView extends View {
     }
 
     void panel(Canvas c,int id){
+        if(id==PACK){inventory(c);return;}
         if(id==DRAFT||id==MODES_PAGE||id==STYLES_PAGE){library(c,id);return;}
         Journey j=game.run;
 
@@ -447,7 +482,11 @@ final class LumaView extends View {
         boolean end=id==END;
         text(c,head,x,y-142,37,light,WHITE);
         text(c,"Счёт "+game.score+"    ·    Линий "+game.lines+"    ·    Ходов "+game.moves,x,y-91,16,light,SOFT);
-        if(end)text(c,"Рекорд   "+best,x,y-67,14,normal,ICE);
+        if(end){
+            String result=j.mode==2?"Сектор "+(j.stage+1)+"   ·   "+(j.won()?"Все цели выполнены":j.turns==0?"Ходы закончились":"Нет места"):"";
+            text(c,result,x,y-115,14,light,ICE);
+            text(c,"Рекорд   "+best,x,y-67,14,normal,ICE);
+        }
         if(!end&&j.mode==2){
             int n=0;
             for(int i=0;i<6;i++)if(j.has(i)){
@@ -544,7 +583,7 @@ final class LumaView extends View {
     void message(String s){hint=s;until=clock()+1700;postInvalidateDelayed(1710);}
     void to(int id){
         cancelSelection();hitCount=0;oldPage=page;page=id;transition=clock();hover=-1;
-        if(id==HELP||id==RESTART||id==LAB||id==MODES_PAGE||id==STYLES_PAGE)origin=oldPage;
+        if(id==PACK||id==HELP||id==RESTART||id==LAB||id==MODES_PAGE||id==STYLES_PAGE)origin=oldPage;
         if(id==END&&game.run.won()){audio.play(Glass.COMBO);invalidate();return;}
         audio.play(id==END?Glass.OVER:id==GAME||oldPage==LAB||oldPage==HELP||oldPage==RESTART?Glass.CLOSE:Glass.OPEN);
         invalidate();
@@ -611,6 +650,7 @@ final class LumaView extends View {
             game.run.choose(game,action-PERK);anim=null;save();to(destination());audio.play(Glass.CONFIRM);return;
         }
         switch(action){
+            case ITEMS:to(PACK);break;
             case MODES:to(MODES_PAGE);break;
             case STYLE:to(STYLES_PAGE);break;
             case TOGGLE:effects=!effects;save();audio.play(Glass.TOUCH);break;
