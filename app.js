@@ -72,7 +72,7 @@ function label(id,str,alt){
 function instructions(){
   clearTimeout(timer);
   hint.textContent=selected>=0?(keyboard?'Стрелки для выбора места · Enter для хода':'Коснитесь поля, чтобы поставить фигуру'):
-    state.mode===2?state.powers.map(i=>i===1&&state.rescued?'Орбита ✓':powers[i]).join(' · '):state.moves===0?'Перетащите фигуру на поле':state.combo>1?'Комбо ×'+state.combo:'';
+    state.mode===2?stageNames[state.stage]+'  ·  Усилений '+state.powers.length:state.moves===0?'Перетащите фигуру на поле':state.combo>1?'Комбо ×'+state.combo:'';
 }
 function tell(msg){
   clearTimeout(timer);hint.textContent=msg;timer=setTimeout(instructions,1750);
@@ -102,6 +102,8 @@ function render(){
     if(p)el.append(shape(p));
   });
   $('#undo').disabled=!previous;
+  $('#undo').hidden=state.mode===2;
+  $('#pack').hidden=state.mode!==2;
   label('#sound',sound?'Выключить звук':'Включить звук',!sound);
   instructions();
 }
@@ -160,7 +162,7 @@ function place(x,y){
   return true;
 }
 function choose(k,keys=false){
-  if(!state.hand[k])return;
+  if(board.inert||!state.hand[k])return;
   const cancel=selected===k&&!keys;
   reset();
   if(cancel)return;
@@ -203,7 +205,7 @@ function target(e,moving){
 }
 slots.forEach((el,k)=>{
   el.addEventListener('pointerdown',e=>{
-    if(drag||!state.hand[k]||e.button!==0||!e.isPrimary)return;
+    if(board.inert||drag||!state.hand[k]||e.button!==0||!e.isPrimary)return;
     e.preventDefault();
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,k,active:false};
     el.setPointerCapture(e.pointerId);
@@ -240,6 +242,7 @@ board.addEventListener('click',e=>{
 function closePage(){
   page='';menu.close();reset();
   board.inert=false;
+  for(const node of board.querySelectorAll?.('.pulse,.reward,.vanish')||[])node.remove();
 }
 function undo(){
   if(!previous)return;
@@ -283,10 +286,10 @@ function openPage(which,from=''){
         b.className='option'+(active?' active':'');
         b.innerHTML=(icon?'<i data-c="'+icon+'"></i>':'')+'<span>'+text+'<small>'+description+'</small></span>';
       }else b.textContent=text;
-      b.onclick=fn;sheet.append(b);
+      b.onclick=fn;b.disabled=!fn;sheet.append(b);
     }
     if(!menu.open)menu.showModal();
-    sheet.querySelector('button').focus({preventScroll:true});
+    sheet.querySelector('button:enabled').focus({preventScroll:true});
   };
   const again=['Новая игра',()=>openPage('restart',which)];
   const multi=['Режимы игры',()=>openPage('modes',which)];
@@ -298,6 +301,8 @@ function openPage(which,from=''){
   if(which==='styles')panel('Оформление','',[
     ...skins.map((name,i)=>[name,()=>{skin=i;resume();play([494,659])},['Матовое стекло и вечерние огни','Цветные слои и панель действий','Световые волны и звёздное небо'][i],0,skin===i]),
     ['Эффекты фигур · '+(effects?'Вкл':'Выкл'),()=>{effects=!effects;save();openPage('styles',from)}],['Готово',back]]);
+  if(which==='pack')panel(stageNames[state.stage]+' · '+(state.stage+1)+'/5','<p>Активные усиления</p>',
+    [...state.powers.map(id=>[powers[id],null,id===1&&state.rescued?'Уже сработала в этом секторе':details[id],id]),['Продолжить',back]]);
   if(which==='draft')panel('Сектор '+(state.stage+1)+' · '+stageNames[state.stage],
     '<p>Цель '+(state.stage+2)+' · Ходов '+(12+3*state.stage+(state.powers.includes(2)?4:0))+'<br>Выберите усиление до конца забега</p>',
     [...state.offers.map(id=>[powers[id],()=>{state=Game.choose(state,id);resume();play([392,523,784])},details[id],id]),multi]);
@@ -310,6 +315,7 @@ function openPage(which,from=''){
   if(which==='over')panel(Game.won(state)?'Полюс достигнут':state.mode===1&&!state.turns?'Финиш':state.mode===2?'Забег окончен':'Ходов нет',stats+'<p>Рекорд '+best+'</p>',[['Сыграть ещё',()=>start(state.empty)],...(previous?[['Отменить ход',undo]]:[]),multi]);
   menu.oncancel=e=>{e.preventDefault();if(which==='draft')openPage('modes','draft');else if(which!=='over')back()};
 }
+$('#pack').onclick=()=>openPage('pack');
 $('#modes').onclick=()=>openPage('modes');
 $('#styles').onclick=()=>openPage('styles');
 $('#pause').onclick=()=>openPage('pause');
@@ -329,7 +335,7 @@ $('#full').onclick=async()=>{
 };
 document.onfullscreenchange=()=>label('#full',document.fullscreenElement?'Выйти из полноэкранного режима':'На весь экран',!!document.fullscreenElement);
 addEventListener('keydown',e=>{
-  if(menu.open)return;
+  if(menu.open||board.inert)return;
   if(e.key==='Escape'){
     e.preventDefault();
     if(selected>=0||drag)reset();else openPage('pause');

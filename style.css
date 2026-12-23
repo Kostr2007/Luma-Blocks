@@ -160,3 +160,20 @@ dialog{border-radius:10px}
  [data-skin="2"] h1{font-size:2.5vw}
 }
 @media(max-width:360px){.caption{display:none}#sheet{padding:20px}}
+.circle{grid-template-columns:100%;grid-template-rows:100%}
+#sheet button.option:first-of-type:not(.active){color:white;background:transparent}
+#sheet button.option:first-of-type:hover{background:#ffffff19}
+#sheet button.option:focus-visible{outline:1px solid #affff6;outline-offset:-1px}
+#sheet button.option:disabled{opacity:1;cursor:default}
+#sheet button.option small{color:#e6f4ff}
+#pack{margin-right:clamp(7px,2vw,18px)}
+#hint{width:100%;overflow-wrap:anywhere}
+@media(max-height:720px) and (orientation:portrait){
+ :root{--size:min(87vw,46dvh)}
+ .stats{margin-bottom:calc(var(--size)*.05)}
+ #hint{font-size:12px}
+ #score{height:calc(var(--size)*.15)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #pack{margin-right:0}
+}

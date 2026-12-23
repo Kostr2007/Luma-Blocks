@@ -168,6 +168,23 @@ dialog{border-radius:10px}
  [data-skin="2"] h1{font-size:2.5vw}
 }
 @media(max-width:360px){.caption{display:none}#sheet{padding:20px}}
+.circle{grid-template-columns:100%;grid-template-rows:100%}
+#sheet button.option:first-of-type:not(.active){color:white;background:transparent}
+#sheet button.option:first-of-type:hover{background:#ffffff19}
+#sheet button.option:focus-visible{outline:1px solid #affff6;outline-offset:-1px}
+#sheet button.option:disabled{opacity:1;cursor:default}
+#sheet button.option small{color:#e6f4ff}
+#pack{margin-right:clamp(7px,2vw,18px)}
+#hint{width:100%;overflow-wrap:anywhere}
+@media(max-height:720px) and (orientation:portrait){
+ :root{--size:min(87vw,46dvh)}
+ .stats{margin-bottom:calc(var(--size)*.05)}
+ #hint{font-size:12px}
+ #score{height:calc(var(--size)*.15)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #pack{margin-right:0}
+}
 </style>
 </head>
 <body id="app">
@@ -196,6 +213,7 @@ dialog{border-radius:10px}
   <button id="modes" aria-label="Режимы игры"><span class="circle"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="17" rx="10" ry="4"/></svg></span><span class="caption">Режимы</span></button>
   <button id="styles" class="circle" aria-label="Оформление" title="Оформление"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="6"/><circle cx="16" cy="9" r="6"/><circle cx="12" cy="16" r="6"/></svg></button>
   <button id="help" aria-label="Как играть"><span class="circle">?</span></button>
+  <button id="pack" class="circle" aria-label="Усиления" title="Усиления" hidden><svg viewBox="0 0 24 24"><path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z"/></svg></button>
   <button id="undo" aria-label="Отменить ход" title="Отменить ход" class="circle"><svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M4 10h10q7 0 7 9"/></svg></button>
   <button id="full" aria-label="На весь экран" title="На весь экран" class="circle"><svg viewBox="0 0 24 24"><path class="on" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path class="off" d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></svg></button>
 </footer>
@@ -407,7 +425,7 @@ function label(id,str,alt){
 function instructions(){
   clearTimeout(timer);
   hint.textContent=selected>=0?(keyboard?'Стрелки для выбора места · Enter для хода':'Коснитесь поля, чтобы поставить фигуру'):
-    state.mode===2?state.powers.map(i=>i===1&&state.rescued?'Орбита ✓':powers[i]).join(' · '):state.moves===0?'Перетащите фигуру на поле':state.combo>1?'Комбо ×'+state.combo:'';
+    state.mode===2?stageNames[state.stage]+'  ·  Усилений '+state.powers.length:state.moves===0?'Перетащите фигуру на поле':state.combo>1?'Комбо ×'+state.combo:'';
 }
 function tell(msg){
   clearTimeout(timer);hint.textContent=msg;timer=setTimeout(instructions,1750);
@@ -437,6 +455,8 @@ function render(){
     if(p)el.append(shape(p));
   });
   $('#undo').disabled=!previous;
+  $('#undo').hidden=state.mode===2;
+  $('#pack').hidden=state.mode!==2;
   label('#sound',sound?'Выключить звук':'Включить звук',!sound);
   instructions();
 }
@@ -495,7 +515,7 @@ function place(x,y){
   return true;
 }
 function choose(k,keys=false){
-  if(!state.hand[k])return;
+  if(board.inert||!state.hand[k])return;
   const cancel=selected===k&&!keys;
   reset();
   if(cancel)return;
@@ -538,7 +558,7 @@ function target(e,moving){
 }
 slots.forEach((el,k)=>{
   el.addEventListener('pointerdown',e=>{
-    if(drag||!state.hand[k]||e.button!==0||!e.isPrimary)return;
+    if(board.inert||drag||!state.hand[k]||e.button!==0||!e.isPrimary)return;
     e.preventDefault();
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,k,active:false};
     el.setPointerCapture(e.pointerId);
@@ -575,6 +595,7 @@ board.addEventListener('click',e=>{
 function closePage(){
   page='';menu.close();reset();
   board.inert=false;
+  for(const node of board.querySelectorAll?.('.pulse,.reward,.vanish')||[])node.remove();
 }
 function undo(){
   if(!previous)return;
@@ -618,10 +639,10 @@ function openPage(which,from=''){
         b.className='option'+(active?' active':'');
         b.innerHTML=(icon?'<i data-c="'+icon+'"></i>':'')+'<span>'+text+'<small>'+description+'</small></span>';
       }else b.textContent=text;
-      b.onclick=fn;sheet.append(b);
+      b.onclick=fn;b.disabled=!fn;sheet.append(b);
     }
     if(!menu.open)menu.showModal();
-    sheet.querySelector('button').focus({preventScroll:true});
+    sheet.querySelector('button:enabled').focus({preventScroll:true});
   };
   const again=['Новая игра',()=>openPage('restart',which)];
   const multi=['Режимы игры',()=>openPage('modes',which)];
@@ -633,6 +654,8 @@ function openPage(which,from=''){
   if(which==='styles')panel('Оформление','',[
     ...skins.map((name,i)=>[name,()=>{skin=i;resume();play([494,659])},['Матовое стекло и вечерние огни','Цветные слои и панель действий','Световые волны и звёздное небо'][i],0,skin===i]),
     ['Эффекты фигур · '+(effects?'Вкл':'Выкл'),()=>{effects=!effects;save();openPage('styles',from)}],['Готово',back]]);
+  if(which==='pack')panel(stageNames[state.stage]+' · '+(state.stage+1)+'/5','<p>Активные усиления</p>',
+    [...state.powers.map(id=>[powers[id],null,id===1&&state.rescued?'Уже сработала в этом секторе':details[id],id]),['Продолжить',back]]);
   if(which==='draft')panel('Сектор '+(state.stage+1)+' · '+stageNames[state.stage],
     '<p>Цель '+(state.stage+2)+' · Ходов '+(12+3*state.stage+(state.powers.includes(2)?4:0))+'<br>Выберите усиление до конца забега</p>',
     [...state.offers.map(id=>[powers[id],()=>{state=Game.choose(state,id);resume();play([392,523,784])},details[id],id]),multi]);
@@ -645,6 +668,7 @@ function openPage(which,from=''){
   if(which==='over')panel(Game.won(state)?'Полюс достигнут':state.mode===1&&!state.turns?'Финиш':state.mode===2?'Забег окончен':'Ходов нет',stats+'<p>Рекорд '+best+'</p>',[['Сыграть ещё',()=>start(state.empty)],...(previous?[['Отменить ход',undo]]:[]),multi]);
   menu.oncancel=e=>{e.preventDefault();if(which==='draft')openPage('modes','draft');else if(which!=='over')back()};
 }
+$('#pack').onclick=()=>openPage('pack');
 $('#modes').onclick=()=>openPage('modes');
 $('#styles').onclick=()=>openPage('styles');
 $('#pause').onclick=()=>openPage('pause');
@@ -664,7 +688,7 @@ $('#full').onclick=async()=>{
 };
 document.onfullscreenchange=()=>label('#full',document.fullscreenElement?'Выйти из полноэкранного режима':'На весь экран',!!document.fullscreenElement);
 addEventListener('keydown',e=>{
-  if(menu.open)return;
+  if(menu.open||board.inert)return;
   if(e.key==='Escape'){
     e.preventDefault();
     if(selected>=0||drag)reset();else openPage('pause');

@@ -6,11 +6,15 @@ const {chromium}=require('playwright');
  p.on('pageerror',err=>{console.error(err);process.exitCode=1});
  await p.goto('file://'+process.cwd()+'/dist/Luma-Blocks.html');
  const click=async selector=>p.locator(selector).click({timeout:3000});
- const shot=async n=>p.screenshot({path:'out/test-'+n+'.png'});
+ const shot=async n=>{
+   if(n!=='fx')await p.waitForTimeout(300);
+   await p.screenshot({path:'out/test-'+n+'.png'});
+ };
  await click('#styles');await click('#sheet button:nth-of-type(2)');await shot('prism');
  await click('#modes');await click('#sheet button:nth-of-type(3)');await shot('draft');
  await click('#sheet button:nth-of-type(1)');
  await click('#styles');await click('#sheet button:nth-of-type(3)');await shot('aurora');
+ await click('#pack');await shot('pack');await click('#sheet button:enabled');
  await p.reload();await shot('reload');
  await click('#modes');await click('#sheet button:nth-of-type(1)');
  await p.keyboard.press('2');for(let i=0;i<4;i++)await p.keyboard.press('ArrowDown');
