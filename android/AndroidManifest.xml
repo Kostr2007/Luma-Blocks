@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.github.kostr2007.luma" android:versionCode="120" android:versionName="1.2.0">
+    package="io.github.kostr2007.luma" android:versionCode="130" android:versionName="1.3.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
     <application android:allowBackup="false" android:hardwareAccelerated="true"
         android:label="Luma Blocks" android:icon="@mipmap/icon" android:theme="@style/Luma"

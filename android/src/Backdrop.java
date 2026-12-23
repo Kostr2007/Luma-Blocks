@@ -9,8 +9,8 @@ final class Backdrop {
     final Bitmap photo, frost;
     final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
     final RectF rect=new RectF();
-    Backdrop(Context c){
-        try(InputStream in=c.getAssets().open("dusk.webp")){
+    Backdrop(Context c,int skin){
+        try(InputStream in=c.getAssets().open(skin==0?"dusk.webp":skin==1?"prism.webp":"aurora.webp")){
             BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=2;
             photo=BitmapFactory.decodeStream(in,null,opts);
         }catch(Exception e){throw new IllegalStateException(e);}
@@ -37,7 +37,7 @@ final class Backdrop {
     final Matrix map=new Matrix();
     void prepare(int width,int height,Shader tint,Shader contrast){
         position(width,height,0,0);
-        float zoom=Math.min(1,930f/Math.max(rect.width(),rect.height()));
+        float zoom=Math.min(1,1280f/Math.max(rect.width(),rect.height()));
         int uw=Math.round(rect.width()*zoom),uh=Math.round(rect.height()*zoom);
         scene=Bitmap.createBitmap(uw,uh,Bitmap.Config.ARGB_8888);
         scene.setHasAlpha(false);

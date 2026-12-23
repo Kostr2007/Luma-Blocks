@@ -80,6 +80,10 @@ final class SoundBank {
         else playNow(id);
     }
     void play(int id){if(enabled)preview(id);}
+    void place(int color){
+        if(enabled&&active&&current[Glass.PLACE]!=0)pool.play(current[Glass.PLACE],1,1,1,0,Flare.PITCH[color]);
+        else play(Glass.PLACE);
+    }
     void mute(){
         enabled=!enabled;prefs.edit().putBoolean("sound",enabled).apply();
         if(!enabled)pause();active=true;

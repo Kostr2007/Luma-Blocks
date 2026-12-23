@@ -75,6 +75,31 @@ adb shell input tap 968 231
 sleep 1
 capture pause
 adb shell input keyevent 4
+sleep 1
+tap() {
+    adb shell input tap "$1" "$2"
+    sleep 1
+}
+tap 674 230
+capture skins
+tap 540 1150
+capture paper
+tap 674 230
+tap 540 1405
+capture aurora
+tap 178 2090
+capture modes
+tap 540 1430
+capture draft
+tap 540 925
+capture run
+tap 178 2090
+tap 540 1170
+capture sprint
+tap 178 2090
+tap 540 910
+capture restored
+adb shell input keyevent 4
 adb shell wm size 720x1280
 adb shell wm density 320
 launch

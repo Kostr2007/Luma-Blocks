@@ -47,6 +47,11 @@ final class Game {
     final Piece[] hand=new Piece[3];
     int score,lines,moves,combo;
     boolean empty;
+    Journey run=new Journey();
+    Game(int mode,boolean empty){
+        this(empty);
+        run=new Journey(mode);
+    }
     Game(boolean empty){
         this.empty=empty;
         if(empty){deal();return;}
@@ -67,6 +72,9 @@ final class Game {
         return false;
     }
     boolean over(){
+        return run.offers==0 && (run.won() || run.mode!=0&&run.turns==0 || stuck());
+    }
+    boolean stuck(){
         for(Piece p:hand)if(possible(p))return false;
         return true;
     }
@@ -80,6 +88,7 @@ final class Game {
             int k=RANDOM.nextInt(6-i);
             colors[i]=palette[k]; palette[k]=palette[5-i];
         }
+        if(run.has(2))hand[0]=shape("1");
     }
     static class Result {
         long added,clear;
@@ -102,6 +111,7 @@ final class Game {
         return r;
     }
     Result move(int k,int x,int y){
+        if(run.offers!=0||over())return null;
         Result r=preview(k,x,y);
         if(r==null)return null;
         for(int i=0;i<64;i++){
@@ -111,6 +121,7 @@ final class Game {
         combo=r.count==0?0:combo+1; score+=r.gain;lines+=r.count;moves++;
         hand[k]=null;
         if(hand[0]==null&&hand[1]==null&&hand[2]==null)deal();
+        run.advance(this,r.count);
         return r;
     }
     String encode(){
@@ -118,13 +129,13 @@ final class Game {
         for(int i:board)s.append(i);
         for(int i=0;i<3;i++)s.append(',').append(hand[i]==null?-1:hand[i].id).append(',').append(colors[i]);
         return s.append(',').append(score).append(',').append(lines).append(',').append(combo)
-            .append(',').append(moves).append(',').append(empty?1:0).toString();
+            .append(',').append(moves).append(',').append(empty?1:0).append(run.pack()).toString();
     }
     static Game read(String data){
         if(data==null)return null;
         try {
             String[] f=data.split(",");
-            if(f.length!=12||!f[0].matches("[0-6]{64}"))return null;
+            if((f.length!=12&&f.length!=20)||!f[0].matches("[0-6]{64}"))return null;
             Game g=new Game();
             for(int i=0;i<64;i++)g.board[i]=f[0].charAt(i)-'0';
             for(int i=0;i<3;i++){
@@ -134,6 +145,7 @@ final class Game {
             }
             g.score=Integer.parseInt(f[7]);g.lines=Integer.parseInt(f[8]);g.combo=Integer.parseInt(f[9]);
             g.moves=Integer.parseInt(f[10]);g.empty=f[11].equals("1");
+            if(f.length==20&&!g.run.read(f))return null;
             return g;
         }catch(RuntimeException malformed){return null;}
     }
