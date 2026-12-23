@@ -1,0 +1,26 @@
+name: Browser
+on:
+  push:
+    branches: [main, android]
+    paths: ['*.js', 'browser.cjs', '*.css', 'index.html', '.github/workflows/browser.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: |
+          node build.js
+          node --test test.js input.test.js
+          mkdir out
+          npm install --ignore-scripts --no-save playwright@1.55.1
+          node browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: browser
+          path: out/

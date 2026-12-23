@@ -24,8 +24,10 @@ try{saved=JSON.parse(localStorage.getItem('luma-v1'))||{}}catch{}
 let state=Game.restore(saved.state)||Game.start(),previous=Game.restore(saved.previous);
 let best=Math.max(Number.isSafeInteger(saved.best)?saved.best:0,state.score);
 let sound=saved.sound!==false, audio,selected=-1,drag=null,aim=null,page='',timer,keyboard=false;
+let games=saved.games||{},skin=saved.skin||0,effects=saved.effects!==false;
 function save(){
-  try{localStorage.setItem('luma-v1',JSON.stringify({state,previous,best,sound}))}catch{}
+  games[state.mode]={state,previous,best};
+  try{localStorage.setItem('luma-v1',JSON.stringify({state,previous,best,sound,games,skin,effects}))}catch{}
 }
 function play(notes,duration=.24){
   if(!sound)return;
@@ -59,6 +61,10 @@ function drawScore(){
     '<svg viewBox="-1 -1 '+(d==='1'?40:58)+' 102" aria-hidden="true"><path d="'+digits[d]+'"/></svg>').join('');
   $('#score').setAttribute('aria-label','Счёт '+state.score);
   $('#best').textContent=best;
+  $('#record').hidden=!!state.mode;
+  $('#progress').hidden=!state.mode;
+  $('#progress').textContent=status();
+  $('#app').dataset.skin=skin;
 }
 function label(id,str,alt){
   $(id).title=str;$(id).setAttribute('aria-label',str);$(id).classList.toggle('alt',alt);
@@ -66,7 +72,7 @@ function label(id,str,alt){
 function instructions(){
   clearTimeout(timer);
   hint.textContent=selected>=0?(keyboard?'Стрелки для выбора места · Enter для хода':'Коснитесь поля, чтобы поставить фигуру'):
-    state.moves===0?'Перетащите фигуру на поле':state.combo>1?'Комбо ×'+state.combo:'';
+    state.mode===2?state.powers.map(i=>i===1&&state.rescued?'Орбита ✓':powers[i]).join(' · '):state.moves===0?'Перетащите фигуру на поле':state.combo>1?'Комбо ×'+state.combo:'';
 }
 function tell(msg){
   clearTimeout(timer);hint.textContent=msg;timer=setTimeout(instructions,1750);
@@ -108,25 +114,49 @@ function flash(el){
   el.addEventListener('animationend',()=>el.remove(),{once:true});
   setTimeout(()=>el.remove(),1250);
 }
+function burst(r,color,old){
+  const paths=['',
+    '<ellipse rx="39" ry="17" transform="rotate(-30)"/><circle cx="31" cy="-19" r="4" fill="white"/>',
+    '<circle r="31" stroke-dasharray="27 12"/>',
+    '<path d="M5 -14L19 0 5 14M21 -14L35 0 21 14M-35 -11H-19M-40 0H-23M-35 11H-19"/>',
+    '<path d="M10 -44L-2 -25H7L-6 -5 M-10 44L2 25H-7L6 5"/>',
+    '<path d="M0 -46L3 -31L10 -28L3 -25L0 -12L-3 -25L-10 -28L-3 -31Z M0 46L4 31L14 28L4 25L0 12L-4 25L-14 28L-4 31Z" fill="currentColor"/>',
+    '<path d="M-16 -23V-32 M-8 -23V-39 M0 -23V-29 M8 -23V-45 M16 -23V-33 M-12 23V32 M0 23V42 M12 23V36"/>'];
+  function emit(i,c,art,t){
+    const v=document.createElement('div');v.className='pulse fx'+c;v.dataset.c=c;
+    v.style.cssText='left:'+(i%8+.5)*12.5+'%;top:'+((i>>3)+.5)*12.5+'%;animation-delay:'+t+'ms';
+    v.innerHTML='<svg viewBox="-50 -50 100 100">'+art+'</svg>';flash(v);
+  }
+  for(const i of r.added)emit(i,color,paths[color],0);
+  for(const i of r.cleared)emit(i,old.board[i]||color,'<path d="M-31 -25l3 3 M8 -41v8 M24 26l4 4 M-18 25l-3 7"/><circle r="18" opacity=".7"/>',(i%8+(i>>3))*22);
+}
 function place(x,y){
   const r=Game.move(state,selected,x,y);
   if(!r)return false;
   const color=state.hand[selected].color;
-  previous=state;state=r.next;best=Math.max(best,state.score);
+  const old=state;previous=state.mode===2?null:state;state=r.next;best=Math.max(best,state.score);
   reset();render();save();
+  if(effects){
+  burst(r,color,old);
   for(const i of r.added)if(state.board[i])cells[i].classList.add('pop');
   for(const i of r.cleared){
     const v=document.createElement('i');v.className='vanish';
-    v.dataset.c=previous.board[i]||color;
+    v.dataset.c=old.board[i]||color;
     v.style.cssText='--x:'+i%8+';--y:'+Math.floor(i/8)+';animation-delay:'+(i%8+Math.floor(i/8))*9+'ms';flash(v);
+  }
   }
   if(r.count){
     const reward=document.createElement('div');reward.className='reward';
     reward.textContent=(r.perfect?'Чистое поле  ':state.combo>1?'Комбо ×'+state.combo+'  ':'')+'+'+r.gain;
-    flash(reward);
+    if(effects)flash(reward);
     play([523,659,784,1046,1318].slice(0,Math.min(5,2+r.count+state.combo-1)),.5);
   }else play([262+color*32,392+color*49],.19);
-  if(Game.over(state)){openPage('over');play([392,330,262],.6)}
+  if(state.offers.length||Game.over(state)){
+    board.inert=true;
+    const end=state;
+    const finish=()=>{if(end!==state||page)return;openPage(state.offers.length?'draft':'over');play(state.offers.length||Game.won(state)?[523,659,784]:[392,330,262],.6)};
+    if(effects)setTimeout(finish,700);else finish();
+  }
   return true;
 }
 function choose(k,keys=false){
@@ -209,36 +239,79 @@ board.addEventListener('click',e=>{
 });
 function closePage(){
   page='';menu.close();reset();
+  board.inert=false;
 }
 function undo(){
   if(!previous)return;
   state=previous;previous=null;closePage();render();save();play([494,392]);
 }
+const modes=['Классика','Спринт','Экспедиция'];
+const powers=['','Орбита','Турбина','Ускорение','Разряд','Вспышка','Ритм'];
+const details=['','Один раз за сектор спасёт от тупика','Ещё 4 хода в каждом секторе','В каждом новом наборе есть 1×1','За две линии сразу ещё +2 к цели','Первая линия сектора идёт за две','Каждые 2 линии дают ещё один ход'];
+const stageNames=['Берег','Маяк','Разлом','Зенит','Полюс'];
+const skins=['2014 · Стекло','2015 · Бумага','2016 · Аврора'];
+function status(){
+  if(!state.mode)return 'Рекорд  '+best;
+  if(state.mode===1)return 'Спринт  ·  Ходов '+state.turns;
+  return 'Сектор '+(state.stage+1)+'/5   ·   Цель '+state.progress+'/'+(state.stage+2)+'   ·   Ходов '+state.turns;
+}
+function resume(){
+  closePage();render();save();
+  if(state.offers.length)openPage('draft');
+  else if(state.offers.length)openPage('draft');else if(Game.over(state))openPage('over');
+}
+function switchMode(mode){
+  save();
+  const slot=games[mode];
+  state=Game.restore(slot?.state)||Game.start(false,mode);
+  previous=mode===2?null:Game.restore(slot?.previous);
+  best=Math.max(slot?.best||0,state.score);
+  resume();play([330,494,659]);
+}
 function start(empty){
-  state=Game.start(empty);previous=null;closePage();render();save();play([392,523,659]);
+  state=Game.start(empty,state.mode);previous=null;resume();play([392,523,659]);
 }
 function openPage(which,from=''){
+  if(!page&&which!=='over'&&which!=='draft'&&(state.offers.length||Game.over(state)))which=state.offers.length?'draft':'over';
   reset();page=which;
   const sheet=$('#sheet');
   const panel=(name,body,items)=>{
     sheet.innerHTML='<h2 id="heading">'+name+'</h2>'+body;
-    for(const [text,fn] of items){
-      const b=document.createElement('button');b.textContent=text;b.onclick=fn;sheet.append(b);
+    for(const [text,fn,description,icon,active] of items){
+      const b=document.createElement('button');
+      if(description){
+        b.className='option'+(active?' active':'');
+        b.innerHTML=(icon?'<i data-c="'+icon+'"></i>':'')+'<span>'+text+'<small>'+description+'</small></span>';
+      }else b.textContent=text;
+      b.onclick=fn;sheet.append(b);
     }
     if(!menu.open)menu.showModal();
     sheet.querySelector('button').focus({preventScroll:true});
   };
   const again=['Новая игра',()=>openPage('restart',which)];
+  const multi=['Режимы игры',()=>openPage('modes',which)];
   const back=()=>from?openPage(from):closePage();
   const stats='<p>Счёт '+state.score+' · Линий '+state.lines+' · Ходов '+state.moves+'</p>';
-  if(which==='pause')panel('Пауза',stats,[['Продолжить',closePage],again,['Как играть',()=>openPage('help','pause')]]);
-  if(which==='restart')panel('Новая игра',state.moves&&!Game.over(state)?'<p>Текущая партия завершится.<br>Рекорд сохранится.</p>':'<p>Выберите начальное поле</p>',
-    [['С готовой раскладкой',()=>start(false)],['С пустого поля',()=>start(true)],['Назад',back]]);
+  if(which==='pause')panel('Пауза',stats,[['Продолжить',closePage],multi,['Оформление',()=>openPage('styles','pause')],again,['Как играть',()=>openPage('help','pause')]]);
+  if(which==='modes')panel('Режимы игры','<p>У каждого режима своя партия</p>',[
+    ...modes.map((name,i)=>[name,()=>switchMode(i),['Без ограничения ходов','Максимум очков за 30 ходов','5 секторов с выбором усилений'][i],[1,3,5][i],state.mode===i]),['Назад',back]]);
+  if(which==='styles')panel('Оформление','',[
+    ...skins.map((name,i)=>[name,()=>{skin=i;resume();play([494,659])},['Матовое стекло и вечерние огни','Цветные слои и панель действий','Световые волны и звёздное небо'][i],0,skin===i]),
+    ['Эффекты фигур · '+(effects?'Вкл':'Выкл'),()=>{effects=!effects;save();openPage('styles',from)}],['Готово',back]]);
+  if(which==='draft')panel('Сектор '+(state.stage+1)+' · '+stageNames[state.stage],
+    '<p>Цель '+(state.stage+2)+' · Ходов '+(12+3*state.stage+(state.powers.includes(2)?4:0))+'<br>Выберите усиление до конца забега</p>',
+    [...state.offers.map(id=>[powers[id],()=>{state=Game.choose(state,id);resume();play([392,523,784])},details[id],id]),multi]);
+  if(which==='restart')panel('Новая игра',state.moves&&!Game.over(state)?'<p>Текущая партия завершится.<br>Рекорд сохранится.</p>':'<p>'+modes[state.mode]+'</p>',
+    [...(state.mode?[['Начать заново',()=>start(false)]]:[['С готовой раскладкой',()=>start(false)],['С пустого поля',()=>start(true)]]),['Назад',back]]);
   if(which==='help')panel('Как играть',
-    '<div class="guide"><p>Перетащите фигуру на поле или выберите её и коснитесь клетки для левого верхнего угла. Фигуры нельзя поворачивать.</p><p>Заполните строку или столбец, чтобы убрать их. Несколько линий за ход и очистки подряд дают больше очков. За пустое поле ещё 100 очков.</p><p>Поставьте все три фигуры, чтобы получить новые. Если ни одна из оставшихся фигур не помещается, партия заканчивается.</p><p>На клавиатуре используйте 1–3, стрелки и Enter. Esc снимает выбор или ставит игру на паузу. Ctrl + Z отменяет последний ход.</p></div>',[['Понятно',back]]);
-  if(which==='over')panel('Ходов нет',stats+'<p>Рекорд '+best+'</p>',[['Сыграть ещё',()=>start(state.empty)],...(previous?[['Отменить ход',undo]]:[]),again]);
-  menu.oncancel=e=>{e.preventDefault();if(which!=='over')back()};
+    '<div class="guide"><p>Перетащите фигуру на поле или выберите её и коснитесь клетки для левого верхнего угла.</p><p>Заполните строку или столбец. Очистки подряд и сразу несколько линий дают бонус. Пустое поле приносит 100 очков.</p><p>Поставьте три фигуры, чтобы получить новые. Если ни одна из оставшихся фигур не помещается, партия заканчивается.</p>'+
+    (state.mode===2?'<p>Пройдите пять секторов. Каждая линия даёт единицу к цели. Отмены хода нет.</p>'+state.powers.map(id=>'<p>'+powers[id]+' · '+details[id]+'</p>').join(''):'')+
+    '<p>На клавиатуре используйте 1–3, стрелки и Enter. Esc снимает выбор или ставит игру на паузу.</p></div>',[['Понятно',back]]);
+  if(which==='over')panel(Game.won(state)?'Полюс достигнут':state.mode===1&&!state.turns?'Финиш':state.mode===2?'Забег окончен':'Ходов нет',stats+'<p>Рекорд '+best+'</p>',[['Сыграть ещё',()=>start(state.empty)],...(previous?[['Отменить ход',undo]]:[]),multi]);
+  menu.oncancel=e=>{e.preventDefault();if(which==='draft')openPage('modes','draft');else if(which!=='over')back()};
 }
+$('#modes').onclick=()=>openPage('modes');
+$('#styles').onclick=()=>openPage('styles');
 $('#pause').onclick=()=>openPage('pause');
 $('#help').onclick=()=>openPage('help');
 $('#restart').onclick=()=>openPage('restart');
@@ -278,4 +351,4 @@ addEventListener('keydown',e=>{
   }
 });
 render();
-if(Game.over(state))openPage('over');
+if(state.offers.length)openPage('draft');else if(Game.over(state))openPage('over');

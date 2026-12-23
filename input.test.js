@@ -75,3 +75,19 @@ for(const type of ['touch','mouse']){
   assert.equal(read('state.score'),13);
  });
 }
+test('Independent modes, saved draft, themes and legacy save',()=>{
+ const store={};
+ const {read}=boot(store);
+ read('choose(1);place(2,4);switchMode(2)');
+ const choices=read('state.offers.join()');
+ assert.equal(boot(store).read('state.offers.join()'),choices);
+ read('state=Game.choose(state,state.offers[0]);skin=2;effects=false;resume();switchMode(1)');
+ assert.equal(read('state.turns'),30);
+ read('switchMode(0)');
+ assert.equal(read('state.score'),13);
+ assert.equal(boot(store).read('skin'),2);
+ assert.equal(boot(store).read('effects'),false);
+ read('switchMode(2)');
+ assert.equal(read('state.powers.length'),1);
+ assert.equal(read('previous'),null);
+});

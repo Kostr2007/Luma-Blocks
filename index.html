@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' rx='10' fill='%231a273c'/%3E%3Cpath fill='%2374e9e1' d='M7 7h13v13H7zM7 22h13v13H7zM22 22h13v13H22z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body id="app">
 <div class="wall"></div>
 <header>
   <h1><svg viewBox="0 0 37 37" class="mark"><rect x="1" y="4" width="14" height="14" rx="3"/><rect x="1" y="22" width="14" height="14" rx="3"/><rect x="19" y="22" width="14" height="14" rx="3"/><rect x="20" y="2" width="13.5" height="13.5" rx="3" transform="rotate(13 27 9)" fill="currentColor" stroke="none"/></svg>Luma Blocks</h1>
@@ -21,7 +21,8 @@
 <main>
   <section class="stats" aria-label="Счёт">
     <div id="score"></div>
-    <div class="record"><svg viewBox="0 0 24 21"><path d="m2 5 5.5 5L12 2l4.5 8L22 5l-2 11H4zM5 19h14"/></svg>Рекорд <span id="best">0</span></div>
+    <div class="record" id="record"><svg viewBox="0 0 24 21"><path d="m2 5 5.5 5L12 2l4.5 8L22 5l-2 11H4zM5 19h14"/></svg>Рекорд <span id="best">0</span></div>
+    <div id="progress"></div>
   </section>
   <div id="board" tabindex="0" role="application" aria-label="Поле 8 на 8. Выберите фигуру клавишей 1, 2 или 3 и перемещайте стрелками. Enter для хода."></div>
   <section id="tray" aria-label="Доступные фигуры">
@@ -30,7 +31,9 @@
   <div id="hint" aria-live="polite"></div>
 </main>
 <footer>
-  <button id="help" aria-label="Как играть"><span class="circle">?</span><span class="caption">Как играть</span></button>
+  <button id="modes" aria-label="Режимы игры"><span class="circle"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="17" rx="10" ry="4"/></svg></span><span class="caption">Режимы</span></button>
+  <button id="styles" class="circle" aria-label="Оформление" title="Оформление"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="6"/><circle cx="16" cy="9" r="6"/><circle cx="12" cy="16" r="6"/></svg></button>
+  <button id="help" aria-label="Как играть"><span class="circle">?</span></button>
   <button id="undo" aria-label="Отменить ход" title="Отменить ход" class="circle"><svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M4 10h10q7 0 7 9"/></svg></button>
   <button id="full" aria-label="На весь экран" title="На весь экран" class="circle"><svg viewBox="0 0 24 24"><path class="on" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path class="off" d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></svg></button>
 </footer>

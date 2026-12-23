@@ -49,3 +49,27 @@ test('Random play preserves the board and score invariants',()=>{
   }
  }
 });
+test('Expedition offers persist, last move wins, passive bonuses stack',()=>{
+ let s=G.start(false,2);
+ for(let stage=0;stage<5;stage++){
+  assert.equal(s.stage,stage);
+  assert.equal(s.offers.length,Math.min(3,6-stage));
+  assert.deepEqual(G.restore(JSON.parse(JSON.stringify(s))),s);
+  assert.ok(!G.over(s));
+  assert.equal(G.move(s,1,2,4),undefined);
+  s=G.choose(s,s.offers[0]);
+  assert.equal(s.powers.length,stage+1);
+  assert.ok(s.hand.every(p=>G.spot(s.board,p)));
+  if(s.powers.includes(3))assert.equal(s.hand[0].key,'1');
+  s.board=Array(64).fill(0);s.board.fill(1,0,7);
+  s.hand[0]={...G.shapes[0],color:2};s.turns=1;s.progress=stage+1;
+  s=G.move(s,0,7,0).next;
+  assert.equal(G.won(s),stage===4);
+ }
+ assert.ok(G.over(s));
+});
+test('Sprint stops at the last move',()=>{
+ let s=G.start(false,1);assert.equal(s.turns,30);
+ s.turns=1;s=G.move(s,1,2,4).next;
+ assert.ok(G.over(s));assert.equal(G.move(s,0,0,0),undefined);
+});
