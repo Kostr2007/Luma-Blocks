@@ -444,7 +444,7 @@ function paint(){
   board.classList.toggle('aim',selected>=0);
   slots.forEach((el,k)=>{
     el.classList.toggle('chosen',k===selected);
-    el.classList.toggle('drag',drag?.active&&drag.k===k);
+    el.classList.toggle('drag',!!drag?.active&&drag.k===k);
     el.setAttribute('aria-pressed',String(k===selected));
   });
 }

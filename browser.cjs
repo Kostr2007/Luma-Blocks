@@ -16,7 +16,7 @@ const {chromium}=require('playwright');
  await click('#styles');await click('#sheet button:nth-of-type(3)');await shot('aurora');
  await click('#pack');await shot('pack');await click('#sheet button:enabled');
  await p.reload();await shot('reload');
- console.log(await p.locator('#tray,#tray button,#tray .shape,#tray i').evaluateAll(nodes=>nodes.map(el=>[el.className,getComputedStyle(el).opacity,getComputedStyle(el).filter])));
+ if(await p.locator('#tray .drag').count())throw new Error('Tray stayed dim after reload');
  await click('#modes');await click('#sheet button:nth-of-type(1)');
  await p.keyboard.press('2');for(let i=0;i<4;i++)await p.keyboard.press('ArrowDown');
  await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowRight');await p.keyboard.press('Enter');

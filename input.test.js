@@ -91,3 +91,16 @@ test('Independent modes, saved draft, themes and legacy save',()=>{
  assert.equal(read('state.powers.length'),1);
  assert.equal(read('previous'),null);
 });
+test('Dim only the piece being dragged and restore opacity on release',()=>{
+ const {slots,events,pointer,read}=boot();
+ slots.forEach(el=>{el.classList.toggle=(key,condition)=>{
+    if(key==='drag'){assert.equal(typeof condition,'boolean');el.dimmed=condition}
+ }});
+ read('render()');
+ assert.ok(slots.every(el=>!el.dimmed));
+ slots[1].events.pointerdown(pointer(4,9));
+ events.pointermove(pointer(4,7));
+ assert.deepEqual(slots.map(el=>el.dimmed),[false,true,false]);
+ events.pointercancel();
+ assert.ok(slots.every(el=>!el.dimmed));
+});
