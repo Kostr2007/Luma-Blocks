@@ -111,3 +111,7 @@ test('Sprint stops at the last move',()=>{
  s.turns=1;s=G.move(s,1,2,4).next;
  assert.ok(G.over(s));assert.equal(G.move(s,0,0,0),undefined);
 });
+test('No wasted reroll when all alternatives are already maxed out',()=>{
+ const s={...G.start(false,2),powers:[1,1,1,2,2,2,3,3,3],offers:[4,5,6]};
+ assert.equal(G.canRoll(s),false);assert.equal(G.reroll(s),s);
+});

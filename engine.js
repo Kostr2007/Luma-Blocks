@@ -89,8 +89,9 @@ const Game = (() => {
     }
     return choices.sort();
   }
+  const canRoll=s=>s.offers.length>0&&!s.rerolled&&[1,2,3,4,5,6].some(id=>!s.offers.includes(id)&&rank(s,id)<3);
   function reroll(s){
-    if(!s.offers.length||s.rerolled)return s;
+    if(!canRoll(s))return s;
     return {...s,rerolled:true,offers:offers(s.powers,s.offers)};
   }
   function choose(s,id){
@@ -229,6 +230,6 @@ const Game = (() => {
       ||s.shield>2||s.route>3||s.rescues>rank(s,1)||s.offers.length>3)return null;
     return {...s,hand};
   }
-  return {shapes,lines,spot,fits,preview,deal,start,over,move,restore,choose,won,reroll,limit,goal,conditions,rank,links,active};
+  return {shapes,lines,spot,fits,preview,deal,start,over,move,restore,choose,won,reroll,canRoll,limit,goal,conditions,rank,links,active};
 })();
 if(typeof module!=='undefined') module.exports=Game;

@@ -262,13 +262,13 @@ const skins=['2014 · Стекло','2015 · Бумага','2016 · Аврора
 const linkNames=['Сверхновая','Искра','Синкопа','Реактор','Манёвр','Гроза'];
 const linkInfo=['Вспышка запускает Разряд','Линия блоком 1×1 даёт +1 энергии','Блок 1×1 заряжает Ритм ещё на 1','Возврат хода даёт +1 к цели','Спасение даёт ещё 2 хода','Спасение даёт +2 прямо к цели'];
 const hazardNames=['Обломки','Тиски','Жар','Щит','Тяжесть'];
-const hazardInfo=['Каждый 4-й ход падает серый блок','Новые наборы по две фигуры','Каждый 4-й ход без линии стоит два хода','Поглощает первые 2 энергии','Крупные фигуры, пока есть место'];
+const hazardInfo=['Каждый 4-й ход падает серый блок','Новые наборы по две фигуры','На каждом 4-м ходу без линии −1 ход','Поглощает первые 2 энергии','Крупные фигуры, пока есть место'];
 const roman=['','I','II','III'];
 const level=id=>Game.rank(state,id);
 function describe(id,n){
   switch(id){
     case 1:return 'Спасений от тупика за сектор · '+n;
-    case 2:return '+'+(2*n)+' хода в каждом секторе';
+    case 2:return '+'+(2*n)+(n===3?' ходов':' хода')+' в каждом секторе';
     case 3:return ['','Блок 1×1 в каждом наборе','Линия блоком 1×1 даёт +1 энергии','Любой ход блоком 1×1 даёт +1 энергии'][n];
     case 4:return n===3?'Две линии или комбо дают +3 энергии':'За 2+ линии сразу +'+n+' энергии';
     case 5:return ['','+1 энергии за первую очистку','+1 энергии за первые 2 очистки','+1 за первые 3 очистки и далее раз в 3'][n];
@@ -368,10 +368,10 @@ function openPage(which,from=''){
       '<section class="'+(Game.active(state,i)?'live':'')+'"><b>'+linkNames[i]+(Game.active(state,i)?'  ✓':'')+'</b>'+
       '<em>'+powers[a]+' + '+powers[b]+'</em>'+linkInfo[i]+'</section>').join('')+'</div>',[['Усиления',back]]);
   }
-  if(which==='draft')panel((state.stage%3===2?'Босс ':'Сектор ')+(state.stage+1)+' · '+stageNames[state.stage],
+  if(which==='draft')panel((state.stage%3===2?'Босс '+(state.stage+1)/3:'Сектор '+(state.stage+1))+' · '+stageNames[state.stage],
     route()+'<p class="small">Цель '+Game.goal(state)+' · Ходов '+Game.limit(state)+'<br>'+
     (state.bonus?'Награда за босса · Выберите первое из двух':'Повторный выбор повышает уровень')+'</p>'+sectorRules(),
-    [...state.offers.map(upgrade),...(state.rerolled?[]:[['Обновить · 1 раз',()=>{state=Game.reroll(state);save();openPage('draft');play([523,659])}]]),multi]);
+    [...state.offers.map(upgrade),...(!Game.canRoll(state)?[]:[['Обновить · 1 раз',()=>{state=Game.reroll(state);save();openPage('draft');play([523,659])}]]),multi]);
   if(which==='restart')panel('Новая игра',state.moves&&!Game.over(state)?'<p>Текущая партия завершится.<br>Рекорд сохранится.</p>':'<p>'+modes[state.mode]+'</p>',
     [...(state.mode?[['Начать заново',()=>start(false)]]:[['С готовой раскладкой',()=>start(false)],['С пустого поля',()=>start(true)]]),['Назад',back]]);
   if(which==='help')panel('Как играть',
