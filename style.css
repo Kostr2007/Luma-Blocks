@@ -180,3 +180,22 @@ dialog{border-radius:10px}
 /* A dedicated small atlas keeps thin chrome edges visible on low-DPI screens. */
 #tray .shape i{background-image:url(assets/mini.png)}
 #tray .shape{isolation:isolate;transform:translateZ(0)}
+
+/* Expedition */
+[data-c="7"]{--hi:#e0e6f4}
+#board .cell[data-c="7"] i,#board .vanish[data-c="7"]{border:1px solid #afc0dd;border-radius:4px;background:repeating-linear-gradient(135deg,#455572 0 6px,#8190a9 6px 8px)}
+.route{display:flex;align-items:center;justify-content:space-between;margin:9px auto 16px;max-width:290px;color:#ffffff78;font:14px/1 sans-serif}
+.route span:nth-child(3n){color:#ffc49e}
+.route .now{box-shadow:0 0 0 1px #affff6,0 0 9px #79effd4d;color:#affff6;border-radius:50%;width:24px;line-height:24px}
+.route .past{color:#affff6}
+#sheet .danger,#sheet .small{font-size:14px;margin:6px 0 13px}
+#sheet .danger{color:#ffd2af}
+#sheet em{display:block;color:#a6f5ee;font-style:normal;font-size:13px;margin:3px 0}
+#sheet:is([data-page="pack"],[data-page="draft"]) .option{padding-block:10px;font-size:17px}
+#sheet .links section{padding:10px 0;font-size:14px;border-top:1px solid #fff4}
+#sheet .links b{font-size:16px}
+#sheet .links .live{background:#98e9ff10;color:#a6f5ee}
+.shock{pointer-events:none;position:absolute;inset:0;border:3px solid #b1f5ff;border-radius:var(--rim);box-shadow:0 0 15px #8dfaff;animation:shock .55s both}
+@keyframes shock{to{opacity:0;transform:scale(1.13)}}
+@media(max-height:650px){#sheet{padding:14px}#sheet h2{font-size:25px}#sheet button{font-size:15px;margin-top:5px;padding:8px}#sheet[data-page="draft"] .option{padding-block:6px}}
+@media(prefers-reduced-motion:reduce){.shock,.pulse{display:none}}
