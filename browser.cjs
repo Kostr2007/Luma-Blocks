@@ -14,7 +14,7 @@ const {chromium}=require('playwright');
  await click('#modes');await click('#sheet button:nth-of-type(3)');await shot('draft');
  await click('#sheet button:nth-of-type(1)');
  await click('#styles');await click('#sheet button:nth-of-type(3)');await shot('aurora');
- await click('#pack');await shot('pack');await click('#sheet button:enabled');await shot('links');
+ await click('#pack');await shot('pack');await click('#sheet button:text-is("Связки")');await shot('links');
  await click('#sheet button:enabled');await click('#sheet button:last-child');
  await p.reload();await shot('reload');
  if(await p.locator('#tray .drag').count())throw new Error('Tray stayed dim after reload');
@@ -39,6 +39,6 @@ const {chromium}=require('playwright');
    if(Game.conditions(state)!==7)throw Error('Missing phase two');
  });
  await shot('phase');
- await click('#pack');await shot('stack');await click('#sheet button:enabled');await shot('chain');
+ await click('#pack');await shot('stack');await click('#sheet button:text-is("Связки")');await shot('chain');
  }finally{await b.close()}
 })();
