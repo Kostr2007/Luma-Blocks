@@ -49,4 +49,5 @@ function sprite(i){
 (async()=>{
  const items=await Promise.all(tones.map((_,i)=>sharp(Buffer.from(sprite(i))).png().toBuffer()));
  await sharp({create:{width:1152,height:192,channels:4,background:'#00000000'}}).composite(items.map((input,i)=>({input,left:i*192,top:0}))).webp({quality:95,alphaQuality:100}).toFile('assets/medals.webp');
+ await sharp('assets/medals.webp').resize(288,48).png().toFile('assets/mini.png');
 })();

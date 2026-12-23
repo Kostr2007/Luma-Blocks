@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const read=f=>fs.readFileSync(f,'utf8');
 const data=f=>fs.readFileSync(f).toString('base64');
 const css=read('style.css').replace('assets/light.woff','data:font/woff;base64,'+data('assets/light.woff'))
+  .replace('assets/mini.png','data:image/png;base64,'+data('assets/mini.png'))
   .replace('assets/prism.webp','data:image/webp;base64,'+data('assets/prism.webp'))
   .replace('assets/aurora.webp','data:image/webp;base64,'+data('assets/aurora.webp'))
   .replaceAll('assets/medals.webp','data:image/webp;base64,'+data('assets/medals.webp'))

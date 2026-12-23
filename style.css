@@ -113,7 +113,7 @@ p{margin:12px 0 20px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition:none!important}}
 
 /* Chrome collection — one atlas for the board, drag preview and tray. */
-#board .cell i,.shape i,#board .vanish{border-radius:0;background:transparent url(assets/medals.webp) var(--u) center/600% 100% no-repeat;box-shadow:none}
+#board .cell i,.shape i,#board .vanish,#sheet .option i{border-radius:0;background:transparent url(assets/medals.webp) var(--u) center/600% 100% no-repeat;box-shadow:none}
 #board .cell i{inset:1.55%;opacity:1}
 #board .cell.ghost i{opacity:.55}
 #board .cell.highlight i{filter:brightness(1.55)}
@@ -127,7 +127,7 @@ p{margin:12px 0 20px;line-height:1.5}
 #sheet .option:hover,#sheet .option.active{background:#ffffff19;color:#affff6}
 #sheet .option.active:after{content:"✓";margin-left:auto}
 #sheet .option small{display:block;color:#fffe;font-size:14px;margin-top:4px}
-#sheet .option i{position:static;width:42px;height:42px;flex-shrink:0;background:transparent url(assets/medals.webp) var(--u) center/600% 100% no-repeat;box-shadow:none}
+#sheet .option i{position:static;width:42px;height:42px;flex-shrink:0;box-shadow:none}
 #sheet button{border-radius:4px}
 dialog{border-radius:10px}
 [data-skin="1"] .wall{background-image:url(assets/prism.webp)}
@@ -177,3 +177,6 @@ dialog{border-radius:10px}
 @media(max-height:520px) and (orientation:landscape){
  #pack{margin-right:0}
 }
+/* A dedicated small atlas keeps thin chrome edges visible on low-DPI screens. */
+#tray .shape i{background-image:url(assets/mini.png)}
+#tray .shape{isolation:isolate;transform:translateZ(0)}
