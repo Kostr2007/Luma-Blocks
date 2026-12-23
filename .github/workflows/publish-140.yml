@@ -1,0 +1,28 @@
+name: Publish signed Android 1.4.0
+on:
+  push:
+    branches: [publish-android-1.4.0]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK, publish and check public download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=Luma-Blocks-1.4.0.apk
+          sha=b6dcc40efd3a6d5401bfc32e9a0cb344a34f28c80f81020afd8e95e48cbc92c8
+          echo "$sha  $apk" | sha256sum -c
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          gh release create v1.4.0 "$apk" Luma-Blocks.html --target 3c71dce916506ff3d267fba971adceaf659b572d --title "Luma Blocks 1.4.0 · Цепная реакция" --notes-file RELEASE.md
+          unset GH_TOKEN
+          curl --retry 4 --retry-all-errors -fsSL "https://github.com/Kostr2007/Luma-Blocks/releases/download/v1.4.0/$apk" -o /tmp/download.apk
+          echo "$sha  /tmp/download.apk" | sha256sum -c
+          curl --retry 4 --retry-all-errors -fsSL "https://github.com/Kostr2007/Luma-Blocks/releases/download/v1.4.0/Luma-Blocks.html" -o /tmp/download.html
+          cmp Luma-Blocks.html /tmp/download.html
