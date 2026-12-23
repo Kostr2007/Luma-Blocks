@@ -19,7 +19,7 @@ final class Journey {
         "Спасение даёт ещё 2 хода","Спасение даёт +2 прямо к цели"};
     static final String[] HAZARD={"Обломки","Тиски","Жар","Щит","Тяжесть"};
     static final String[] RULE={"Каждый 4-й ход падает серый блок","Новые наборы по две фигуры",
-        "Каждый 4-й ход без линии стоит 2 хода","Поглощает первые 2 энергии","Крупные фигуры, пока есть место"};
+        "На каждом 4-м ходу без линии −1 ход","Поглощает первые 2 энергии","Крупные фигуры, пока есть место"};
     static final int[] CYCLE={DEBRIS,HEAT,HEAVY,CLAMP};
     int mode,stage,turns,progress,actual,powers,offers;
     int route,spent,charge,flashes,shield,rescues,peak;
@@ -46,7 +46,7 @@ final class Journey {
     String info(int i,int rank){
         switch(i){
             case 0:return "Спасений от тупика за сектор · "+rank;
-            case 1:return "+"+rank*2+" хода в каждом секторе";
+            case 1:return "+"+rank*2+(rank==3?" ходов":" хода")+" в каждом секторе";
             case 2:return rank==1?"Блок 1×1 в каждом наборе":rank==2?"Линия блоком 1×1 даёт +1 энергии":"Любой ход блоком 1×1 даёт +1 энергии";
             case 3:return rank==3?"Две линии или комбо дают +3 энергии":"За 2+ линии сразу +"+rank+" энергии";
             case 4:return rank==3?"+1 за первые 3 очистки и далее раз в 3":rank==1?"+1 энергии за первую очистку":"+1 энергии за первые 2 очистки";
@@ -80,7 +80,12 @@ final class Journey {
             pool.remove(pick);offers|=1<<pick;
         }
     }
-    void reroll(){if(!rerolled&&offers!=0){rerolled=true;draft(offers);}}
+    boolean canRoll(){
+        if(rerolled||offers==0)return false;
+        for(int i=0;i<6;i++)if(ranks[i]<3&&(offers&(1<<i))==0)return true;
+        return false;
+    }
+    void reroll(){if(canRoll()){rerolled=true;draft(offers);}}
     void choose(Game g,int id){
         if(id<0||id>=6||(offers&(1<<id))==0||ranks[id]>=3)return;
         ranks[id]++;powers|=1<<id;offers=0;

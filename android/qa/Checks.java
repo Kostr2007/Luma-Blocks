@@ -101,6 +101,38 @@ public final class Checks {
         }
         System.out.println("200 games, "+total+" moves, cross & save tests passed");
         HashSet<Integer> unique=new HashSet<>();
+        // Reach late sectors through legal placements as well as forced last-turn fixtures.
+        Game.RANDOM.setSeed(8123);
+        int wins=0;
+        for(int trial=0;trial<100;trial++){
+            Game bot=new Game(2,false);
+            while(!bot.over()){
+                while(bot.run.offers!=0){
+                    int id=Game.RANDOM.nextInt(6);
+                    while((bot.run.offers&(1<<id))==0)id=(id+1)%6;
+                    bot.run.choose(bot,id);
+                }
+                int move=-1;
+                double best=-1;
+                for(int k=0;k<3;k++)for(int i=0;i<64;i++){
+                    Game.Result r=bot.preview(k,i%8,i/8);
+                    if(r==null)continue;
+                    double rating=20*r.count+2*Long.bitCount(r.added)+Game.RANDOM.nextDouble();
+                    for(int offset:bot.hand[k].cells)for(int delta:Journey.OFFSETS){
+                        int a=i+offset+delta;
+                        if(a<0||a>=64||bot.board[a]!=0)rating++;
+                    }
+                    if(rating>best){best=rating;move=k*64+i;}
+                }
+                assert move>=0;
+                bot.move(move/64,move%8,(move%64)/8);
+                assert bot.moves<500;
+                assert Game.read(bot.encode()).encode().equals(bot.encode());
+            }
+            if(bot.run.won())wins++;
+        }
+        assert wins>0&&wins<100;
+        System.out.println("Expedition victories in 100 simulated routes: "+wins);
         for(int id=0;id<12;id++){
             short[] raw=Glass.render(id,Glass.DEFAULTS);
             byte[] wav=Glass.wav(raw);

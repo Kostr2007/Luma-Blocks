@@ -217,6 +217,7 @@ final class LumaView extends View {
         long ms=now-placed;
         float pulse=motionEnabled&&ms<280?(float)Math.sin(ms*Math.PI/280)*.04f:0;
         float size=wide?62:clamp(by*.395f,56,84);
+        if(!wide&&h<710&&game.run.mode==2&&game.run.conditions()!=0){size=42;y-=4;}
         String score=String.valueOf(game.score);
         size=Math.min(size,(wide?bx-18:330)/(.59f*score.length()));
         if(wide)ink.setShadowLayer(7,0,1.5f,0x990a1828);
@@ -346,9 +347,9 @@ final class LumaView extends View {
         }
         String label=now<until?hint:chosen>=0?"Коснитесь поля":game.moves==0?"Перетащите фигуру на поле":
             game.combo>1?"Комбо ×"+game.combo:"";
-        if(game.run.mode==2&&chosen<0&&now>=until&&!wide&&game.run.conditions()!=0){
+        if(game.run.mode==2&&now>=until&&!wide&&game.run.conditions()!=0){
             if(h>=710)fitted(c,hazards(),w/2,h-101,340,15,AMBER);
-            else fitted(c,hazards(),w/2,by-34,290,12,AMBER);
+            else fitted(c,hazards(),w/2,by-34,305,11.7f,AMBER);
         }else if(game.run.mode==2&&chosen<0&&now>=until&&h>=710&&!wide){
             int n=0;
             for(int i=0;i<6;i++)if(game.run.has(i)){
@@ -356,7 +357,10 @@ final class LumaView extends View {
                 tile(c,i+1,xx,h-101,20,i==0&&game.run.rescues==game.run.ranks[0]?.35f:1,1);
             }
         }else if(!wide&&h>=710)text(c,label,w*.5f,h-101,14,light,SOFT);
-        else if(now<until)text(c,label,wide?w/2:w*.5f,by+side*.5f,16,normal,WHITE);
+        else if(now<until){
+            rect(c,w/2-164,by+side*.78f-15,328,30,4,0xe0121c39,0);
+            fitted(c,label,w/2,by+side*.78f,318,15,WHITE);
+        }
 
         for(int j=0;j<4;j++){
             boolean bag=j==2&&game.run.mode==2;
@@ -482,17 +486,18 @@ final class LumaView extends View {
         text(c,title,x,start+42,33,light,WHITE);
         String stage=(j.stage%3==2?"БОСС  ":"СЕКТОР  ")+(j.stage+1)+"/9";
         text(c,stage+"    ·    Цель "+j.goal()+"    ·    Ходов "+j.limit(),x,start+78,14,normal,ICE);
-        details(c,x,start+109,true);
+        details(c,x,start+99,true);
         float y=wide?mid-gap:mid+55-gap;
         int n=0;
         for(int i=0;i<6;i++)if((j.offers&(1<<i))!=0)upgrade(c,i,xx,y+gap*n++,gap);
+        boolean canRoll=j.canRoll();
         String label=j.bonus?"Награда за босса  ·  Выберите первое из двух":
-            j.rerolled?"Набор обновлён":"Можно обновить набор один раз за сектор";
-        fitted(c,label,x,start+(wide?183:163),340,14,j.bonus?ICE:SOFT);
+            j.rerolled?"Набор обновлён":canRoll?"Одно обновление за сектор":"Все доступные усиления";
+        if(wide||j.stage!=8)fitted(c,label,x,start+(wide?183:145),340,14,j.bonus?ICE:SOFT);
         float bottom=wide?mid+128:mid+235;
         row(c,MODES,"Режимы",x-85,bottom,162,false);
-        if(!j.rerolled)row(c,ROLL,"Обновить",x+85,bottom,162,true);
-        else text(c,"Использовано",x+85,bottom,15,light,0x99ffffff);
+        if(canRoll)row(c,ROLL,"Обновить",x+85,bottom,162,true);
+        else text(c,j.rerolled?"Использовано":"Нет замены",x+85,bottom,15,light,0x99ffffff);
     }
     void inventory(Canvas c){
         Journey j=game.run;
@@ -501,8 +506,9 @@ final class LumaView extends View {
         text(c,Journey.MAP[j.stage]+"   ·   "+(j.stage+1)+"/"+(j.legacy?5:9),x,y,27,light,WHITE);
         route(c,x,y+37);details(c,x,y+72,false);
         int n=0;
-        float step=wide?54:58;
-        float start=wide?mid-2.5f*step:mid-105;
+        float step=wide?54:51;
+        int entries=showLinks?6:Integer.bitCount(j.powers);
+        float start=mid+(wide?0:18)-(entries-1)*step/2;
         for(int i=0;i<6;i++){
             if(!showLinks&&!j.has(i))continue;
             float cy=start+n++*step;
@@ -523,7 +529,7 @@ final class LumaView extends View {
             }
         }
         float bottom=wide?mid+104:mid+248;
-        if(!wide)fitted(c,"От 4 энергии за очистку взрыв убирает до 3 соседних блоков",x,bottom-45,342,13,SOFT);
+        if(!wide)fitted(c,"От 4 энергии за очистку взрыв убирает до 3 соседних блоков",x,bottom-54,342,13,SOFT);
         else fitted(c,"4 энергии за очистку вызывают взрыв",x,mid+39,341,14,SOFT);
         row(c,SWITCH,showLinks?"Усиления":"Связки",x-85,bottom,160,true);
         row(c,RETURN,"К игре",x+85,bottom,160,false);
